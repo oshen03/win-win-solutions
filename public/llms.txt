@@ -1,0 +1,29 @@
+# Win Win Solutions
+
+> Premium Land Sales, Brokering, and Construction in Sri Lanka
+
+This repository contains the front-end source code for the Win Win Solutions corporate website. It is designed to be highly aesthetic, responsive, and SEO-optimized.
+
+## Project Structure
+- `index.html`: The main landing page. Highlights services (Real Estate & Land Sales, House Construction & Architecture, Engineering & Energy, Digital & Growth), about section, location guide, and contact information.
+- `oshen.html`: Director and Developer profile page for Oshen Sathsara Hettiwana. Highlights his technical skills, certifications, education, branding and digital marketing experience, as well as software engineering experience.
+- `css/style.css`: The central stylesheet containing all custom CSS, CSS variables for the color theme, animations, and responsive design rules.
+- `img/`: Contains all static image assets (logos, profile pictures, office location previews).
+- `sitemap.xml` & `robots.txt`: Standard SEO and indexing configuration files.
+
+## Technology Stack
+- **Core**: HTML5, CSS3, Vanilla JavaScript
+- **Framework**: Bootstrap 5 (via CDN)
+- **Icons**: FontAwesome 6 (via CDN)
+- **Animations**: AOS (Animate On Scroll) library
+- **Typography**: Google Fonts (Montserrat, Plus Jakarta Sans)
+
+## Architecture & Design Guidelines
+- **Styling Strategy**: Uses Vanilla CSS with custom properties (CSS variables) for theming. The premium dark theme is established via `--bg-body: #06080f` and `--bg-card: #111827`, with a vibrant accent color `--accent: #E53935`.
+- **Responsiveness**: Layout structure is managed by Bootstrap 5 grid classes (`col-md-*`, `col-lg-*`). Custom breakpoints and off-canvas mobile menu handling are explicitly defined in `style.css`.
+- **SEO Optimization**: Standard Meta tags, Open Graph tags, and JSON-LD Schema markup are integrated for `index.html` (LocalBusiness/RealEstateAgent) and `oshen.html` (Person).
+
+## Key Features & Implementations
+- **Mobile Menu**: Custom off-canvas mobile menu implementation with a blur overlay, overriding the default Bootstrap toggler behavior (controlled via inline JS).
+- **Interactive Elements**: Utilizes modern UI paradigms including glassmorphism cards (`.re-card`), glowing cursor effect (`#cursorGlow`), and animated statistics counters.
+- **Hero Section**: Features dynamic CSS gradients, background grid masks, and floating orb animations.

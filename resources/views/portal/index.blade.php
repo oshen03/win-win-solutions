@@ -1,292 +1,635 @@
-@extends('portal.layout')
+<!DOCTYPE html>
+<html lang="en">
 
-@section('title', 'Win Win Solutions | Real Estate, Land Sales & Development ERP')
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="facebook-domain-verification" content="ise708ccqyky4iqbyo19pa037m155z" />
+    <title>Win Win Solutions | Real Estate, Land Sales &amp; Construction in Sri Lanka</title>
 
-@section('content')
+    <!-- Favicon -->
+    <link rel="icon" href="{{ asset('img/win win solutions-white-bg.jpg') }}" type="image/jpeg">
 
-<!-- ===================== HERO SECTION ===================== -->
-<section class="py-5" style="background: radial-gradient(circle at 80% 20%, rgba(229, 57, 53, 0.15) 0%, transparent 60%);">
-    <div class="container py-lg-5">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-7" data-aos="fade-right">
-                <div class="d-inline-flex align-items-center mb-3 px-3 py-1 bg-dark bg-opacity-75 rounded-pill border border-secondary border-opacity-25" style="gap: 8px;">
-                    <span class="badge badge-winwin">Trusted ERP</span>
-                    <span class="text-secondary small fw-medium">Sabaragamuwa & Central Province Real Estate Leaders</span>
+    <!-- Essential SEO Meta Tags -->
+    <meta name="description"
+        content="Win Win Solutions offers premium land sales, property brokering, real estate, house construction, architecture, and engineering services in Kegalle, Sri Lanka. Contact our trusted experts today.">
+    <meta name="keywords"
+        content="land sale Kegalle, real estate Sabaragamuwa, property brokering, construction company Sri Lanka, buy land Sri Lanka, house construction Kegalle, home builders, property developers, solar panel installation, Win Win Solutions">
+    <meta name="author" content="Win Win Solutions">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="language" content="English">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Win Win Solutions">
+    <meta property="og:title" content="Win Win Solutions | Land Sales &amp; Construction in Sri Lanka">
+    <meta property="og:description"
+        content="Discover prime real estate, bare lands for sale, and expert construction services in Sri Lanka with Win Win Solutions.">
+    <meta property="og:image" content="{{ asset('img/win win solutions-white-bg.jpg') }}">
+
+    <!-- Schema Markup for Local SEO -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "RealEstateAgent",
+      "name": "Win Win Solutions",
+      "image": "{{ asset('img/win win solutions-white-bg.jpg') }}",
+      "description": "Sri Lanka's trusted partner for land sales, real estate, and property development.",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "NO 08, Jubilee Shopping Mall, Kandy Road",
+        "addressLocality": "Kegalle",
+        "addressRegion": "Sabaragamuwa Province",
+        "postalCode": "71000",
+        "addressCountry": "LK"
+      },
+      "areaServed": "Sri Lanka",
+      "telephone": "+94742586690",
+      "url": "https://winwinsolutions.lk",
+      "priceRange": "$$"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "GeneralContractor",
+      "name": "Win Win Solutions Construction",
+      "image": "{{ asset('img/win win solutions-white-bg.jpg') }}",
+      "description": "Expert residential construction, architecture, and engineering services in Sri Lanka.",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "NO 08, Jubilee Shopping Mall, Kandy Road",
+        "addressLocality": "Kegalle",
+        "addressRegion": "Sabaragamuwa Province",
+        "postalCode": "71000",
+        "addressCountry": "LK"
+      },
+      "areaServed": "Sri Lanka",
+      "telephone": "+94742586690",
+      "url": "https://winwinsolutions.lk",
+      "priceRange": "$$",
+      "knowsAbout": [
+        "House Construction",
+        "Architecture",
+        "Solar Panel Installation",
+        "Electrical Wiring"
+      ]
+    }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+
+    <!-- AOS -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
+        integrity="sha512-z3gLpd7yknf1YoNbCzqRKc4qyor8gaKU1qmn+CShxbuBusANI9QpRohGBreCFkKxLhei6S9CQXFEbbKuqLg0DA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- Cursor Glow -->
+    <div class="cursor-glow" id="cursorGlow"></div>
+
+    <!-- Mobile Overlay -->
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <!-- ===================== NAVBAR ===================== -->
+    <nav class="navbar navbar-expand-lg fixed-top" id="mainNavbar">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="#home" style="gap: 12px; text-decoration: none;">
+                <div class="nav-logo-box">
+                    <img src="{{ asset('img/win win solutions-white-bg.jpg') }}" alt="Win Win Solutions">
                 </div>
-                <h1 class="display-4 text-white brand-font mb-4" style="line-height: 1.15;">
-                    Empowering Sri Lanka Through <span class="text-winwin-red">Land Development</span> & Precision Real Estate
-                </h1>
-                <p class="lead text-secondary mb-5" style="font-size: 1.1rem; line-height: 1.7;">
-                    From high-return tourism cabana enclaves in Kandy to commercial plots in Kegalle — Win Win Solutions combines bank-grade financial feasibility models, clear Sinnakkara deeds, and turnkey property brokering.
-                </p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a href="{{ route('properties.index') }}" class="btn btn-winwin-red btn-lg">
-                        <i class="fas fa-search me-2"></i> Browse Properties
-                    </a>
-                    <a href="{{ route('projects.index') }}" class="btn btn-winwin-outline btn-lg">
-                        <i class="fas fa-chart-pie me-2"></i> Land Projects & Feasibility
-                    </a>
-                    <a href="/admin" class="btn btn-outline-light btn-lg">
-                        <i class="fas fa-lock me-2"></i> Operations ERP
-                    </a>
-                </div>
-            </div>
-            <div class="col-lg-5" data-aos="fade-left">
-                <div class="position-relative p-2 bg-winwin-card shadow-lg">
-                    <img src="/img/entrance.jpeg" alt="Win Win Solutions Projects" class="img-fluid rounded" style="width: 100%; height: 380px; object-fit: cover;">
-                    <div class="position-absolute bottom-0 start-0 m-3 p-3 bg-dark bg-opacity-90 rounded border border-secondary border-opacity-25" style="backdrop-filter: blur(8px);">
-                        <div class="text-white fw-bold brand-font">FT Cabana Mailapitiya</div>
-                        <div class="text-winwin-red small fw-bold">169.5 Perches | 38.98% Projected ROI</div>
+                <div class="nav-brand-text d-flex flex-column justify-content-center">
+                    <div style="line-height: 1;">
+                        <span class="text-white"
+                            style="font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 1.35rem; letter-spacing: -0.5px;">WIN
+                            WIN</span>
+                    </div>
+                    <div style="line-height: 1; margin-top: 3px;">
+                        <span
+                            style="font-family: 'Montserrat', sans-serif; font-weight: 800; color: #E53935; font-size: 0.85rem; letter-spacing: 2px;">SOLUTIONS</span>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ===================== LIVE METRICS COUNTER ===================== -->
-<section class="py-4" style="background-color: #04070d; border-y: 1px solid #141c2b;">
-    <div class="container">
-        <div class="row g-4 text-center">
-            <div class="col-6 col-md-3">
-                <div class="brand-font fs-2 text-white">{{ number_format($totalPerches, 1) }} <span class="text-winwin-red">Pcs</span></div>
-                <div class="text-secondary small text-uppercase fw-bold">Active Land Under Development</div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="brand-font fs-2 text-white">Rs. {{ number_format($totalProjectValue / 1000000, 1) }} <span class="text-winwin-red">M</span></div>
-                <div class="text-secondary small text-uppercase fw-bold">Projected Portfolio Value</div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="brand-font fs-2 text-white">100<span class="text-winwin-red">%</span></div>
-                <div class="text-secondary small text-uppercase fw-bold">Clear Sinnakkara Deeds</div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="brand-font fs-2 text-white">4<span class="text-winwin-red">+</span></div>
-                <div class="text-secondary small text-uppercase fw-bold">Key Operating Districts</div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ===================== FEATURED REAL ESTATE LISTINGS ===================== -->
-<section class="py-5" id="properties">
-    <div class="container py-lg-4">
-        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
-            <div>
-                <span class="text-winwin-red text-uppercase fw-bold small" style="letter-spacing: 2px;">Real Estate Brokering</span>
-                <h2 class="text-white brand-font mt-1">Featured Properties & Land Plots</h2>
-            </div>
-            <a href="{{ route('properties.index') }}" class="btn btn-winwin-outline">
-                View All Listings <i class="fas fa-arrow-right ms-2"></i>
             </a>
+            <button class="navbar-toggler" type="button" id="navToggler" aria-controls="navbarNav" aria-expanded="false"
+                aria-label="Toggle navigation">
+                <div class="hamburger">
+                    <span></span><span></span><span></span>
+                </div>
+            </button>
+            <div class="navbar-collapse" id="navbarNav">
+                <div class="mobile-nav-header d-lg-none">
+                    <span class="fw-bold text-white">Menu</span>
+                    <button class="mobile-close-btn" id="navClose" aria-label="Close menu"><i
+                            class="fas fa-times"></i></button>
+                </div>
+                <ul class="navbar-nav ms-auto me-lg-4">
+                    <li class="nav-item"><a class="nav-link active" href="#home">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#services">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+                </ul>
+                <a href="https://wa.me/94742586690" target="_blank" class="btn btn-cta">
+                    <i class="fab fa-whatsapp me-2"></i>WhatsApp Us
+                </a>
+            </div>
         </div>
+    </nav>
 
-        <div class="row g-4">
-            @forelse($featuredProperties as $prop)
-                <div class="col-md-6 col-lg-4" data-aos="fade-up">
-                    <div class="bg-winwin-card h-100 d-flex flex-column property-card overflow-hidden">
-                        <div class="position-relative" style="height: 220px; overflow: hidden;">
-                            <img src="/img/Jubilee Building Kegalle.jpeg" alt="{{ $prop->title }}" class="w-100 h-100" style="object-fit: cover;">
-                            <span class="position-absolute top-0 start-0 m-3 badge badge-winwin">
-                                {{ $prop->property_type }}
-                            </span>
-                            <span class="position-absolute bottom-0 end-0 m-3 badge bg-dark bg-opacity-75 text-white border border-secondary border-opacity-25">
-                                <i class="fas fa-file-contract text-winwin-red me-1"></i> {{ $prop->deed_type }}
-                            </span>
+    <!-- ===================== HERO ===================== -->
+    <section id="home" class="hero">
+        <div class="hero-bg">
+            <div class="hero-gradient"></div>
+            <div class="hero-grid"></div>
+            <div class="floating-orb orb-1"></div>
+            <div class="floating-orb orb-2"></div>
+            <div class="floating-orb orb-3"></div>
+        </div>
+        <div class="container hero-content">
+            <div class="row align-items-center min-vh-100">
+                <div class="col-lg-7">
+                    <div class="hero-badge" data-aos="fade-down" data-aos-duration="600">
+                        <span class="badge-dot"></span>Sri Lanka's Trusted Real Estate &amp; Construction Partner
+                    </div>
+                    <h1 class="hero-heading" data-aos="fade-up" data-aos-duration="800" data-aos-delay="100">
+                        Premium <span class="gradient-text">Land Sales</span>, Brokering &amp; Construction
+                    </h1>
+                    <p class="hero-desc" data-aos="fade-up" data-aos-delay="250">
+                        Find prime real estate &amp; bare lands for sale in Sri Lanka. Benefit from our trusted property brokering, and build your dream home with our expert construction and engineering services.
+                    </p>
+                    <div class="hero-actions" data-aos="fade-up" data-aos-delay="400">
+                        <a href="#services" class="btn btn-hero-primary">
+                            <span>Explore Properties</span>
+                            <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+                        <a href="https://wa.me/94742586690" target="_blank" class="btn btn-hero-ghost">
+                            <i class="fab fa-whatsapp me-2"></i>Free Consultation
+                        </a>
+                    </div>
+
+                </div>
+                <div class="col-lg-5 d-none d-lg-block">
+                    <div class="hero-visual" data-aos="zoom-in" data-aos-delay="300" data-aos-duration="1000">
+                        <div class="visual-ring ring-1"></div>
+                        <div class="visual-ring ring-2"></div>
+                        <div class="visual-ring ring-3"></div>
+                        <div class="visual-center">
+                            <img src="{{ asset('img/win win solutions.png') }}"
+                                alt="Win Win Solutions - Sri Lanka Land Sales &amp; Property Developers"
+                                class="hero-logo-visual">
                         </div>
-                        <div class="p-4 d-flex flex-column flex-grow-1">
-                            <div class="text-secondary small mb-1">
-                                <i class="fas fa-map-marker-alt text-winwin-red me-1"></i> {{ $prop->city }}, {{ $prop->district }}
-                            </div>
-                            <h5 class="text-white brand-font mb-2" style="font-size: 1.1rem; line-height: 1.4;">
-                                <a href="{{ route('properties.show', $prop->slug) }}" class="text-white text-decoration-none">
-                                    {{ Str::limit($prop->title, 55) }}
-                                </a>
-                            </h5>
-                            <div class="d-flex justify-content-between align-items-center my-3 py-2 border-top border-bottom border-secondary border-opacity-25 small text-secondary">
-                                <div><i class="fas fa-ruler-combined text-winwin-red me-1"></i> {{ number_format((float) $prop->total_extent_perches, 1) }} Perches</div>
-                                <div><i class="fas fa-tag text-winwin-red me-1"></i> Rs. {{ number_format((float) $prop->price_per_perch, 0) }}/Pc</div>
-                            </div>
-                            <div class="mt-auto d-flex justify-content-between align-items-center">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-scroll-indicator">
+            <span>Scroll</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- ===================== REAL ESTATE HIGHLIGHTS ===================== -->
+    <section class="re-highlights">
+        <div class="container">
+            <div class="row g-4 justify-content-center" data-aos="fade-up">
+                <div class="col-md-4">
+                    <div class="re-card">
+                        <div class="re-icon"><i class="fas fa-home"></i></div>
+                        <h4>Land Sales</h4>
+                        <p>Premium plots in prime Sri Lankan locations with clear titles and legal guidance.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="re-card">
+                        <div class="re-icon"><i class="fas fa-building"></i></div>
+                        <h4>Property Development</h4>
+                        <p>Full-scale land development, subdivisions, and property enhancement services.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="re-card">
+                        <div class="re-icon"><i class="fas fa-key"></i></div>
+                        <h4>Legal &amp; Documentation</h4>
+                        <p>Expert property law advice, deed preparation, and seamless ownership transfer.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== SERVICES ===================== -->
+    <section id="services" class="services theme-light">
+        <div class="container">
+            <div class="row align-items-end mb-5">
+                <div class="col-lg-6" data-aos="fade-right">
+                    <span class="section-label">What We Do</span>
+                    <h2 class="section-heading">Complete Property &amp; <br>Business Solutions</h2>
+                </div>
+                <div class="col-lg-6 text-lg-end" data-aos="fade-left">
+                    <p class="section-desc">Whether you're buying land, building a home, or growing your business online
+                        &mdash; we handle everything.</p>
+                </div>
+            </div>
+            <div class="row g-4">
+
+                <!-- Card 1 -->
+                <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="0">
+                    <div class="svc-card">
+                        <div class="svc-card-glow"></div>
+                        <div class="svc-number">01</div>
+                        <div class="svc-icon"><i class="fas fa-building"></i></div>
+                        <h3 class="svc-title">Real Estate &amp; Land Sales</h3>
+                        <ul class="svc-list">
+                            <li>Land Sale &amp; Brokerage</li>
+                            <li>Land Development &amp; Maintenance</li>
+                            <li>Comprehensive Documentation</li>
+                            <li>Expert Property Law Advice</li>
+                        </ul>
+                        <div class="svc-arrow"><i class="fas fa-arrow-right"></i></div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
+                    <div class="svc-card">
+                        <div class="svc-card-glow"></div>
+                        <div class="svc-number">02</div>
+                        <div class="svc-icon"><i class="fas fa-hard-hat"></i></div>
+                        <h3 class="svc-title">House Construction &amp; Architecture</h3>
+                        <ul class="svc-list">
+                            <li>Custom House Plan Designing</li>
+                            <li>Full Residential Construction</li>
+                            <li>Accurate Estimations (BOQ)</li>
+                        </ul>
+                        <div class="svc-arrow"><i class="fas fa-arrow-right"></i></div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
+                    <div class="svc-card">
+                        <div class="svc-card-glow"></div>
+                        <div class="svc-number">03</div>
+                        <div class="svc-icon"><i class="fas fa-solar-panel"></i></div>
+                        <h3 class="svc-title">Engineering &amp; Energy</h3>
+                        <ul class="svc-list">
+                            <li>Solar Panel Installation</li>
+                            <li>Professional Electrical Wiring</li>
+                            <li>Water &amp; Road Engineering</li>
+                        </ul>
+                        <div class="svc-arrow"><i class="fas fa-arrow-right"></i></div>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
+                    <div class="svc-card">
+                        <div class="svc-card-glow"></div>
+                        <div class="svc-number">04</div>
+                        <div class="svc-icon"><i class="fas fa-laptop-code"></i></div>
+                        <h3 class="svc-title">Digital &amp; Growth</h3>
+                        <ul class="svc-list">
+                            <li>Professional Web Development</li>
+                            <li>Strategic Advertising Services</li>
+                        </ul>
+                        <div class="svc-arrow"><i class="fas fa-arrow-right"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== ABOUT ===================== -->
+    <section id="about" class="about">
+        <div class="container">
+            <div class="row align-items-center gy-5">
+                <div class="col-lg-6" data-aos="fade-right" data-aos-duration="900">
+                    <div class="about-visual-wrap">
+                        <div class="about-blob"></div>
+                        <div class="about-card-stack">
+                            <div class="about-mini-card amc-1">
+                                <i class="fas fa-shield-alt"></i>
                                 <div>
-                                    <span class="text-secondary small d-block">Asking Price</span>
-                                    <span class="text-winwin-red fw-bold brand-font fs-5">
-                                        Rs. {{ number_format((float) $prop->asking_price, 0) }}
-                                    </span>
+                                    <strong>Certified</strong>
+                                    <span>Reg. Company</span>
                                 </div>
-                                <a href="{{ route('properties.show', $prop->slug) }}" class="btn btn-sm btn-winwin-red">
-                                    Details <i class="fas fa-chevron-right ms-1"></i>
-                                </a>
+                            </div>
+                            <div class="about-mini-card amc-2">
+                                <i class="fas fa-thumbs-up"></i>
+                                <div>
+                                    <strong>Trusted</strong>
+                                    <span>By Clients</span>
+                                </div>
+                            </div>
+                            <div class="about-mini-card amc-3">
+                                <img src="{{ asset('img/entrance.jpeg') }}"
+                                    alt="Win Win Solutions Office - Real Estate Agency in Sri Lanka" class="amc-img">
+                                <div>
+                                    <strong>Our Office</strong>
+                                    <span>Kegalle</span>
+                                </div>
+                            </div>
+                            <div class="about-main-card">
+                                <div class="about-logo-wrap">
+                                    <img src="{{ asset('img/win win solutions.png') }}" alt="Win Win Solutions" class="about-logo">
+                                </div>
+                                <h4>Win Win Solutions</h4>
+                                <p>Registered Private Company</p>
+                                <span class="reg-badge"><i class="fas fa-file-signature me-2"></i>PV 00357665</span>
                             </div>
                         </div>
                     </div>
                 </div>
-            @empty
-                <div class="col-12 text-center py-5 text-secondary">
-                    No properties currently featured.
-                </div>
-            @endforelse
-        </div>
-    </div>
-</section>
-
-<!-- ===================== LAND DEVELOPMENT PROJECTS (CORE ERP SPOTLIGHT) ===================== -->
-<section class="py-5" style="background-color: #03050a;" id="projects">
-    <div class="container py-lg-4">
-        <div class="text-center max-w-xl mx-auto mb-5">
-            <span class="text-winwin-red text-uppercase fw-bold small" style="letter-spacing: 2px;">Land Feasibility ERP</span>
-            <h2 class="text-white brand-font mt-1">Active Land Development Projects</h2>
-            <p class="text-secondary">Fully modeled and audited via Win Win Solutions Feasibility Engine. Direct downloads available for investors and banks.</p>
-        </div>
-
-        <div class="row g-4">
-            @foreach($activeProjects as $project)
-                <div class="col-lg-6" data-aos="fade-up">
-                    <div class="bg-winwin-card p-4 h-100 border-start border-4 border-danger">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="col-lg-6" data-aos="fade-left" data-aos-duration="900" data-aos-delay="150">
+                    <span class="section-label">Who We Are</span>
+                    <h2 class="section-heading">Sri Lanka's Reliable <br><span class="gradient-text">Real Estate
+                            Partner</span></h2>
+                    <p class="about-text">
+                        Win Win Solutions is a legally registered private company in Sri Lanka, specializing in real
+                        estate, land sales, and property development, and we are also brokers. We also provide full-scale construction,
+                        engineering, and digital services &mdash; making us your one-stop partner for all property
+                        needs.
+                    </p>
+                    <div class="about-features">
+                        <div class="about-feature" data-aos="fade-up" data-aos-delay="100">
+                            <div class="af-icon"><i class="fas fa-check-circle"></i></div>
                             <div>
-                                <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-50 fw-bold me-2">{{ $project->code }}</span>
-                                <span class="badge bg-secondary bg-opacity-25 text-white">{{ $project->status }}</span>
-                                <h4 class="text-white brand-font mt-2 mb-1">{{ $project->name }}</h4>
-                                <div class="text-secondary small"><i class="fas fa-map-pin text-winwin-red me-1"></i> {{ $project->location }} ({{ $project->branch }} Branch)</div>
-                            </div>
-                            <div class="text-end">
-                                <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 px-2 py-1">
-                                    {{ $project->approval_stage }}
-                                </span>
+                                <strong>Legally Registered</strong>
+                                <p>Fully certified and government-recognized entity.</p>
                             </div>
                         </div>
-
-                        <!-- Key Figures Grid -->
-                        <div class="row g-2 text-center my-3 p-3 rounded" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
-                            <div class="col-3">
-                                <span class="text-secondary small d-block">Total Extent</span>
-                                <strong class="text-white">{{ number_format((float) $project->total_perches, 1) }} Pcs</strong>
-                            </div>
-                            <div class="col-3">
-                                <span class="text-secondary small d-block">Estimated Cost</span>
-                                <strong class="text-white">Rs. {{ number_format((float) $project->total_estimated_cost / 1000000, 2) }}M</strong>
-                            </div>
-                            <div class="col-3">
-                                <span class="text-secondary small d-block">Projected Sales</span>
-                                <strong class="text-white">Rs. {{ number_format((float) $project->total_projected_sales / 1000000, 2) }}M</strong>
-                            </div>
-                            <div class="col-3">
-                                <span class="text-secondary small d-block">Net ROI</span>
-                                <strong class="text-winwin-red">{{ number_format((float) $project->roi_on_cost, 2) }}%</strong>
+                        <div class="about-feature" data-aos="fade-up" data-aos-delay="200">
+                            <div class="af-icon"><i class="fas fa-check-circle"></i></div>
+                            <div>
+                                <strong>Real Estate Experts</strong>
+                                <p>Deep market knowledge in land, property, and development.</p>
                             </div>
                         </div>
-
-                        <p class="text-secondary small mb-4">
-                            {{ $project->notes ?: 'Turnkey subdivision and development project with complete BOQ cost ledger and 5-Year Easy Payment financing distribution.' }}
-                        </p>
-
-                        <!-- Action Buttons -->
-                        <div class="d-flex flex-wrap gap-2">
-                            <a href="{{ route('projects.show', $project->code) }}" class="btn btn-sm btn-outline-light">
-                                <i class="fas fa-layer-group me-1"></i> View Lot Blocks
-                            </a>
-                            <a href="{{ route('projects.download-pdf', $project->id) }}" class="btn btn-sm btn-danger">
-                                <i class="fas fa-file-pdf me-1"></i> Executive PDF
-                            </a>
-                            <a href="{{ route('projects.download-excel', $project->id) }}" class="btn btn-sm btn-success">
-                                <i class="fas fa-file-excel me-1"></i> Feasibility Excel (.xlsx)
-                            </a>
+                        <div class="about-feature" data-aos="fade-up" data-aos-delay="300">
+                            <div class="af-icon"><i class="fas fa-check-circle"></i></div>
+                            <div>
+                                <strong>End-to-End Service</strong>
+                                <p>From finding land to handing you the keys &mdash; we cover it all.</p>
+                            </div>
                         </div>
                     </div>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-
-<!-- ===================== SERVICES GRID ===================== -->
-<section class="py-5" id="services">
-    <div class="container py-lg-4">
-        <div class="text-center max-w-xl mx-auto mb-5">
-            <span class="text-winwin-red text-uppercase fw-bold small" style="letter-spacing: 2px;">Our Expertise</span>
-            <h2 class="text-white brand-font mt-1">Complete Real Estate Solutions</h2>
-        </div>
-
-        <div class="row g-4">
-            <div class="col-md-6 col-lg-3">
-                <div class="bg-winwin-card p-4 h-100 text-center">
-                    <div class="fs-1 text-winwin-red mb-3"><i class="fas fa-map-marked-alt"></i></div>
-                    <h5 class="text-white brand-font mb-2">Land Development</h5>
-                    <p class="text-secondary small">Blocking-out plans, perimeter boundary post demarcations, access roads, and Pradeshiya Sabha approvals.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="bg-winwin-card p-4 h-100 text-center">
-                    <div class="fs-1 text-winwin-red mb-3"><i class="fas fa-handshake"></i></div>
-                    <h5 class="text-white brand-font mb-2">Property Brokering</h5>
-                    <p class="text-secondary small">Confidential representation, buyer inspections, clear title deed verification, and standard 3% agreements.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="bg-winwin-card p-4 h-100 text-center">
-                    <div class="fs-1 text-winwin-red mb-3"><i class="fas fa-calculator"></i></div>
-                    <h5 class="text-white brand-font mb-2">Financial Feasibility</h5>
-                    <p class="text-secondary small">Bank-grade ROI modeling on cost and sales, BOQ ledgering, and 5-Year Easy Payment (EP) amortization.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="bg-winwin-card p-4 h-100 text-center">
-                    <div class="fs-1 text-winwin-red mb-3"><i class="fas fa-drafting-compass"></i></div>
-                    <h5 class="text-white brand-font mb-2">House Construction</h5>
-                    <p class="text-secondary small">Complete architectural drawings, engineering estimates, solar panel wiring, and turnkey construction.</p>
+                    <a href="https://wa.me/94742586690" target="_blank" class="btn btn-hero-primary mt-4">
+                        <span>Get in Touch</span><i class="fas fa-arrow-right ms-2"></i>
+                    </a>
                 </div>
             </div>
         </div>
-    </div>
-</section>
+    </section>
 
-<!-- ===================== QUICK INQUIRY & LEAD CAPTURE FORM ===================== -->
-<section class="py-5" id="contact" style="background-color: #03050a;">
-    <div class="container py-lg-4">
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="bg-winwin-card p-4 p-md-5 border border-secondary border-opacity-25">
-                    <div class="text-center mb-4">
-                        <span class="badge badge-winwin mb-2">Get In Touch</span>
-                        <h3 class="text-white brand-font">Speak With a Real Estate Specialist</h3>
-                        <p class="text-secondary small">Looking to buy, sell, or invest in Sri Lankan real estate? Fill out the form below and our team will get back to you within 24 hours.</p>
-                    </div>
-
-                    <form action="{{ route('inquiry.submit') }}" method="POST">
-                        @csrf
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label text-secondary small">Full Name *</label>
-                                <input type="text" name="customer_name" class="form-control bg-dark text-white border-secondary border-opacity-50" placeholder="e.g., Dr. Samantha Wickramasinghe" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-secondary small">Contact Phone Number *</label>
-                                <input type="tel" name="customer_phone" class="form-control bg-dark text-white border-secondary border-opacity-50" placeholder="07X XXXXXXX" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-secondary small">Email Address</label>
-                                <input type="email" name="customer_email" class="form-control bg-dark text-white border-secondary border-opacity-50" placeholder="name@domain.com">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-secondary small">Investment Budget (Rs.)</label>
-                                <input type="number" name="budget" class="form-control bg-dark text-white border-secondary border-opacity-50" placeholder="e.g., 25000000">
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label text-secondary small">Property Requirements / Notes</label>
-                                <textarea name="notes" rows="3" class="form-control bg-dark text-white border-secondary border-opacity-50" placeholder="Tell us about the property location or extent you are seeking..."></textarea>
-                            </div>
-                            <div class="col-12 text-center mt-4">
-                                <button type="submit" class="btn btn-winwin-red btn-lg w-100">
-                                    <i class="fas fa-paper-plane me-2"></i> Submit Property Inquiry
-                                </button>
-                            </div>
+    <!-- ===================== LOCATION GUIDE ===================== -->
+    <section class="location-guide theme-light">
+        <div class="container">
+            <div class="row text-center mb-5">
+                <div class="col-12" data-aos="fade-up">
+                    <span class="section-label">Find Us</span>
+                    <h2 class="section-heading">How to Locate Our Office</h2>
+                    <p class="section-desc mx-auto mt-3">Our office is located inside the Jubilee Building Complex.
+                        Since it isn't directly visible from the main road, here is a quick visual guide to help you
+                        find us.</p>
+                </div>
+            </div>
+            <div class="row g-4 justify-content-center">
+                <!-- Step 1 -->
+                <div class="col-md-4" data-aos="fade-up" data-aos-delay="0">
+                    <div class="loc-card">
+                        <div class="loc-img-wrap">
+                            <img src="{{ asset('img/Jubilee Building Kegalle.jpeg') }}" alt="Jubilee Building Complex Kegalle">
+                            <div class="loc-step">1</div>
                         </div>
-                    </form>
+                        <h4>The Jubilee Building</h4>
+                        <p>Look for the Jubilee Building complex from the main road. This is the main exterior.</p>
+                    </div>
+                </div>
+                <!-- Step 2 -->
+                <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
+                    <div class="loc-card">
+                        <div class="loc-img-wrap">
+                            <img src="{{ asset('img/Main Road POV from Entrance.jpeg') }}" alt="Main Road View from Jubilee Building">
+                            <div class="loc-step">2</div>
+                        </div>
+                        <h4>Main Road View</h4>
+                        <p>This is the view of the Colombo - Kandy main road taken directly from our entrance.</p>
+                    </div>
+                </div>
+                <!-- Step 3 -->
+                <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
+                    <div class="loc-card">
+                        <div class="loc-img-wrap">
+                            <img src="{{ asset('img/entrance.jpeg') }}" alt="Win Win Solutions Office Entrance">
+                            <div class="loc-step">3</div>
+                        </div>
+                        <h4>Office Entrance</h4>
+                        <p>Head inside the complex to find our welcoming main office entrance.</p>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-</section>
+    </section>
 
-@endsection
+    <!-- ===================== CTA BANNER ===================== -->
+    <section class="cta-banner theme-light">
+        <div class="cta-bg-anim"></div>
+        <div class="container text-center position-relative" data-aos="zoom-in" data-aos-duration="800">
+            <h2 class="cta-heading">Looking to Buy or Sell Land or Property in Sri Lanka?</h2>
+            <p class="cta-sub">Connect with us today for expert brokering services, trusted deals, and hassle-free ownership.</p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="https://wa.me/94742586690" target="_blank" class="btn btn-cta-main">
+                    <i class="fab fa-whatsapp me-2"></i>Chat on WhatsApp
+                </a>
+                <a href="tel:+94742586690" class="btn btn-cta-outline">
+                    <i class="fas fa-phone-alt me-2"></i>Call Now
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== FOOTER ===================== -->
+    <footer id="contact" class="site-footer">
+        <div class="footer-top-line"></div>
+        <div class="container">
+            <div class="row gy-5">
+                <!-- Brand -->
+                <div class="col-lg-4 col-md-6" data-aos="fade-up">
+                    <div class="footer-logo-wrap">
+                        <img src="{{ asset('img/win win solutions.png') }}"
+                            alt="Win Win Solutions - Reliable Land Sale &amp; Construction Company" class="footer-logo">
+                    </div>
+                    <p class="footer-desc">Your one-stop partner for real estate, construction, engineering, and digital
+                        growth in Sri Lanka.</p>
+                    <div class="footer-socials">
+                        <a href="https://web.facebook.com/winwinsolutions.lk" target="_blank" aria-label="Facebook"><i
+                                class="fab fa-facebook-f"></i></a>
+                        <a href="https://www.instagram.com/winwinsolutions.lk/" target="_blank"
+                            aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="https://www.linkedin.com/company/win-win-solutions-lk" target="_blank"
+                            aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                <!-- Quick Links -->
+                <div class="col-lg-2 col-md-6" data-aos="fade-up" data-aos-delay="100">
+                    <h5 class="footer-heading">Quick Links</h5>
+                    <ul class="footer-links">
+                        <li><a href="#home">Home</a></li>
+                        <li><a href="#services">Services</a></li>
+                        <li><a href="#about">About Us</a></li>
+                        <li><a href="#contact">Contact</a></li>
+                    </ul>
+                </div>
+                <!-- Services -->
+                <div class="col-lg-3 col-md-6" data-aos="fade-up" data-aos-delay="200">
+                    <h5 class="footer-heading">Services</h5>
+                    <ul class="footer-links">
+                        <li><a href="#services">Real Estate &amp; Land</a></li>
+                        <li><a href="#services">Construction</a></li>
+                        <li><a href="#services">Solar &amp; Energy</a></li>
+                        <li><a href="#services">Web Development</a></li>
+                    </ul>
+                </div>
+                <!-- Contact -->
+                <div class="col-lg-3 col-md-6" data-aos="fade-up" data-aos-delay="300">
+                    <h5 class="footer-heading">Contact Us</h5>
+                    <ul class="footer-contact">
+                        <li>
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>NO 08, Jubilee Shopping Mall,<br>Kandy Road, Kegalle.</span>
+                        </li>
+                        <li>
+                            <i class="fab fa-whatsapp"></i>
+                            <a href="https://wa.me/94742586690" target="_blank">+94 74 258 6690</a>
+                        </li>
+                        <li>
+                            <i class="fas fa-phone-alt"></i>
+                            <a href="tel:+94742586690">+94 74 258 6690</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Win Win Solutions. All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+        crossorigin="anonymous"></script>
+    <!-- AOS JS -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+    <script>
+        (function () {
+            /* ---- AOS ---- */
+            AOS.init({ duration: 700, once: true, offset: 80, easing: 'ease-out-cubic' });
+
+            /* ---- Navbar ---- */
+            var navbar = document.getElementById('mainNavbar');
+            var toggler = document.getElementById('navToggler');
+            var collapse = document.getElementById('navbarNav');
+            var overlay = document.getElementById('mobileOverlay');
+            var closer = document.getElementById('navClose');
+            var links = document.querySelectorAll('.nav-link');
+            var sects = document.querySelectorAll('section[id], footer[id]');
+
+            function openMenu() { collapse.classList.add('show'); overlay.classList.add('active'); toggler.setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden'; }
+            function closeMenu() { collapse.classList.remove('show'); overlay.classList.remove('active'); toggler.setAttribute('aria-expanded', 'false'); document.body.style.overflow = ''; }
+            toggler.addEventListener('click', function () { collapse.classList.contains('show') ? closeMenu() : openMenu(); });
+            closer.addEventListener('click', closeMenu);
+            overlay.addEventListener('click', closeMenu);
+
+            links.forEach(function (l) {
+                l.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var t = document.querySelector(this.getAttribute('href'));
+                    if (t) { window.scrollTo({ top: t.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' }); }
+                    closeMenu();
+                });
+            });
+
+            /* ---- Scroll spy + navbar bg ---- */
+            function onScroll() {
+                navbar.classList.toggle('scrolled', window.scrollY > 50);
+                var cur = '';
+                sects.forEach(function (s) { if (window.pageYOffset >= s.offsetTop - 120) cur = s.id; });
+                links.forEach(function (l) { l.classList.toggle('active', l.getAttribute('href') === '#' + cur); });
+            }
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+
+            /* ---- Counter Animation ---- */
+            var counted = false;
+            function animateCounters() {
+                if (counted) return;
+                var nums = document.querySelectorAll('.stat-number');
+                if (!nums.length) return;
+                var rect = nums[0].getBoundingClientRect();
+                if (rect.top < window.innerHeight - 60) {
+                    counted = true;
+                    nums.forEach(function (el) {
+                        var target = +el.getAttribute('data-count');
+                        var duration = 1800, startTime = null;
+                        function step(ts) {
+                            if (!startTime) startTime = ts;
+                            var progress = Math.min((ts - startTime) / duration, 1);
+                            var eased = 1 - Math.pow(1 - progress, 3);
+                            el.textContent = Math.floor(eased * target);
+                            if (progress < 1) requestAnimationFrame(step);
+                        }
+                        requestAnimationFrame(step);
+                    });
+                }
+            }
+            window.addEventListener('scroll', animateCounters, { passive: true });
+            animateCounters();
+
+            /* ---- Cursor glow (desktop) ---- */
+            if (window.matchMedia('(pointer:fine)').matches) {
+                var glow = document.getElementById('cursorGlow');
+                document.addEventListener('mousemove', function (e) {
+                    glow.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)';
+                });
+            }
+
+            /* ---- Card tilt on hover ---- */
+            document.querySelectorAll('.svc-card').forEach(function (card) {
+                card.addEventListener('mousemove', function (e) {
+                    var r = card.getBoundingClientRect();
+                    var x = (e.clientX - r.left) / r.width - 0.5;
+                    var y = (e.clientY - r.top) / r.height - 0.5;
+                    card.style.transform = 'perspective(800px) rotateY(' + (x * 8) + 'deg) rotateX(' + (-y * 8) + 'deg) translateY(-8px)';
+                    var g = card.querySelector('.svc-card-glow');
+                    if (g) g.style.background = 'radial-gradient(circle at ' + (e.clientX - r.left) + 'px ' + (e.clientY - r.top) + 'px, rgba(229,57,53,0.12), transparent 60%)';
+                });
+                card.addEventListener('mouseleave', function () {
+                    card.style.transform = '';
+                    var g = card.querySelector('.svc-card-glow');
+                    if (g) g.style.background = '';
+                });
+            });
+
+        })();
+    </script>
+</body>
+
+</html>

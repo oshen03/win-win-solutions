@@ -9,12 +9,17 @@ use Tests\TestCase;
 
 class PortalAndAdminTest extends TestCase
 {
-    public function test_homepage_is_accessible(): void
+    public function test_homepage_is_accessible_and_admin_is_hidden(): void
     {
         $response = $this->get('/');
         $response->assertStatus(200);
-        $response->assertSee('WIN WIN SOLUTIONS');
-        $response->assertSee('Land Development');
+        $response->assertSee('WIN');
+        $response->assertSee('SOLUTIONS');
+        $response->assertSee('Trusted Real Estate');
+        $response->assertSee('Construction Partner');
+        $response->assertDontSee('/admin');
+        $response->assertDontSee('Operations ERP');
+        $response->assertDontSee('Admin Panel');
     }
 
     public function test_properties_catalog_is_accessible(): void
