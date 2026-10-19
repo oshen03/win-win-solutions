@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\BrokerageLeadResource\Pages;
+use App\Models\BrokerageLead;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+
+class BrokerageLeadResource extends Resource
+{
+    protected static ?string $model = BrokerageLead::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-user-group';
+
+    protected static ?string $navigationGroup = 'Real Estate Brokering';
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $recordTitleAttribute = 'customer_name';
+
+    public static function form(Form $form): Form
+    {
+        return $form
+            ->schema([
+                Forms\Components\Section::make('Client / Buyer Lead Details')
+                    ->columns(3)
+                    ->schema([
+                        Forms\Components\TextInput::make('customer_name')
+                            ->label('Client Full Name')
+                            ->required()
+                            ->placeholder('e.g., Dr. Samantha Wickramasinghe'),
+                        Forms\Components\TextInput::make('customer_phone')
+                            ->label('Phone Number')
+                            ->tel()
+                            ->required()
+                            ->placeholder('077 123 4567'),
+                        Forms\Components\TextInput::make('customer_email')
+                            ->label('Email Address')
+                            ->email(),
+
+                        Forms\Components\Select::make('property_id')
+                            ->label('Interested Property Listing')
+                            ->relationship('property', 'title')
+                            ->searchable()
+                            ->preload()
+                            ->columnSpan(2),
+                        Forms\Components\Select::make('assigned_to_user_id')
+                            ->label('Assigned Sales Executive')
+                            ->relationship('assignedTo', 'name')
+                            ->searchable()
+                            ->preload(),
+
+                        Forms\Components\TextInput::make('budget_min')
+                            ->label('Min Budget (Rs.)')
+                            ->numeric()
+                            ->prefix('Rs.'),
+                        Forms\Components\TextInput::make('budget_max')
+                            ->label('Max Budget (Rs.)')
+                            ->numeric()
+                            ->prefix('Rs.'),
+                        Forms\Components\Select::make('stage')
+                            ->label('Lead Pipeline Stage')
+                            ->options([
+                                'New' => 'New Lead',
+                                'Inspection Scheduled' => 'Inspection Scheduled',
+                                'Negotiation' => 'Under Negotiation',
+                                'Closed - Deal Won' => 'Closed - Deal Won',
+                                'Lost' => 'Lost / Disqualified',
+                            ])
+                            ->default('New')
+                            ->required(),
+
+                        Forms\Components\Select::make('preferred_district')
+                            ->label('Preferred District')
+                            ->options([
+                                'Kegalle' => 'Kegalle',
+                                'Kandy' => 'Kandy',
+                                'Kurunegala' => 'Kurunegala',
+                                'Colombo' => 'Colombo',
+                            ]),
+                        Forms\Components\Select::make('preferred_property_type')
+                            ->label('Preferred Property Type')
+                            ->options([
+                                'Bare Land' => 'Bare Land',
+                                'Residential House' => 'Residential House',
+                                'Commercial Property' => 'Commercial Property',
+                                'Agricultural / Plantation Land' => 'Agricultural / Plantation Land',
+                            ]),
+                        Forms\Components\DatePicker::make('inquiry_date')
+                            ->label('Inquiry Date')
+                            ->default(now()),
+
+                        Forms\Components\Textarea::make('notes')
+                            ->label('Requirements & Client Notes')
+                            ->rows(3)
+                            ->columnSpanFull()
+                            ->placeholder('Client looking for commercial land with frontage for warehouse / resort development...'),
+                    ]),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('customer_name')
+                    ->label('Client Name')
+                    ->searchable()
+                    ->sortable()
+                    ->weight('bold')
+                    ->description(fn (BrokerageLead $record) => $record->customer_phone . ($record->customer_email ? ' | ' . $record->customer_email : '')),
+                Tables\Columns\TextColumn::make('property.title')
+                    ->label('Property Interested')
+                    ->searchable()
+                    ->limit(35)
+                    ->default('General Buyer Inquiry'),
+                Tables\Columns\TextColumn::make('budget_max')
+                    ->label('Budget Max')
+                    ->money('LKR')
+                    ->sortable(),
+                Tables\Columns\BadgeColumn::make('stage')
+                    ->label('Stage')
+                    ->colors([
+                        'secondary' => 'New',
+                        'warning' => 'Inspection Scheduled',
+                        'info' => 'Negotiation',
+                        'success' => 'Closed - Deal Won',
+                        'danger' => 'Lost',
+                    ]),
+                Tables\Columns\TextColumn::make('assignedTo.name')
+                    ->label('Assigned Agent')
+                    ->default('Unassigned')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('inquiry_date')
+                    ->label('Inquiry Date')
+                    ->date('d M Y')
+                    ->sortable(),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('stage'),
+                Tables\Filters\SelectFilter::make('assigned_to_user_id')
+                    ->label('Assigned Agent')
+                    ->relationship('assignedTo', 'name'),
+            ])
+            ->actions([
+                Tables\Actions\ViewAction::make(),
+                Tables\Actions\EditAction::make(),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListBrokerageLeads::route('/'),
+            'create' => Pages\CreateBrokerageLead::route('/create'),
+            'edit' => Pages\EditBrokerageLead::route('/{record}/edit'),
+        ];
+    }
+}
