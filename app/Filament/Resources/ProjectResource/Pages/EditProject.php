@@ -16,6 +16,23 @@ class EditProject extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('load_cost_template')
+                ->label('Load 21-Section Cost Template')
+                ->icon('heroicon-o-calculator')
+                ->color('warning')
+                ->requiresConfirmation()
+                ->action(function (): void {
+                    ProjectFinancialCalculator::loadCostTemplateForProject($this->record);
+                    $this->refreshFormData(['costItems', 'total_estimated_cost', 'projected_profit']);
+                    \Filament\Notifications\Notification::make()
+                        ->title('21-Section Cost Template Loaded')
+                        ->success()
+                        ->send();
+                }),
+            Actions\Action::make('feasibility')
+                ->label('5-Tab Feasibility & Variance')
+                ->icon('heroicon-o-chart-bar')
+                ->url(fn (): string => ProjectResource::getUrl('feasibility', ['record' => $this->record])),
             Actions\Action::make('export_excel')
                 ->label('Download Excel')
                 ->icon('heroicon-o-table-cells')

@@ -29,6 +29,14 @@ class ProjectReservation extends Model
         'Confirmed' => 'Confirmed',
         'Settled' => 'Settled',
         'Cancelled' => 'Cancelled',
+        'Resold' => 'Resold / Transferred',
+    ];
+
+    public const DISCOUNT_APPROVAL_STATUSES = [
+        'Not_Required' => 'Not Required',
+        'Pending' => 'Pending Director Approval',
+        'Approved' => 'Approved',
+        'Rejected' => 'Rejected',
     ];
 
     protected $guarded = ['id'];
@@ -49,9 +57,12 @@ class ProjectReservation extends Model
             'non_refundable_deposit' => 'decimal:2',
             'minimum_down_payment' => 'decimal:2',
             'down_payment_paid' => 'decimal:2',
+            'current_payment' => 'decimal:2',
             'reservation_date' => 'date',
             'down_payment_due_date' => 'date',
             'full_payment_due_date' => 'date',
+            'discount_approved_at' => 'datetime',
+            'agreement_signed_at' => 'date',
         ];
     }
 
@@ -133,10 +144,50 @@ class ProjectReservation extends Model
                 'non_refundable_deposit',
                 'minimum_down_payment',
                 'down_payment_paid',
+                'current_payment',
             ] as $decimalField) {
                 if ($reservation->{$decimalField} === null) {
                     $reservation->{$decimalField} = 0;
                 }
+            }
+
+            // Synchronize current_payment <-> down_payment_paid
+            if ($reservation->isDirty('current_payment') && ! $reservation->isDirty('down_payment_paid')) {
+                $reservation->down_payment_paid = (float) $reservation->current_payment;
+            } elseif ($reservation->isDirty('down_payment_paid') || ((float) $reservation->current_payment === 0.0 && (float) $reservation->down_payment_paid > 0.0)) {
+                $reservation->current_payment = (float) $reservation->down_payment_paid;
+            }
+
+            // Discount governance workflow
+            if ((float) $reservation->discount_amount > 0) {
+                if (
+                    empty($reservation->discount_approval_status)
+                    || $reservation->discount_approval_status === 'Not_Required'
+                    || ($reservation->isDirty('discount_amount') && ! $reservation->isDirty('discount_approval_status'))
+                ) {
+                    $reservation->discount_approval_status = 'Pending';
+                    $reservation->discount_approved_by_id = null;
+                    $reservation->discount_approved_at = null;
+                }
+            } else {
+                $reservation->discount_approval_status = 'Not_Required';
+            }
+
+            // Enforce approval gate: block Confirmed / Settled while discount is Pending or Rejected
+            if (
+                in_array($reservation->status, ['Confirmed', 'Settled'], true)
+                && (float) $reservation->discount_amount > 0
+                && in_array($reservation->discount_approval_status, ['Pending', 'Rejected'], true)
+            ) {
+                throw new \DomainException(
+                    "Reservation {$reservation->reservation_code} cannot be marked {$reservation->status} while a discount of Rs. "
+                    . number_format((float) $reservation->discount_amount, 2)
+                    . " is {$reservation->discount_approval_status}."
+                );
+            }
+
+            if (empty($reservation->agreement_no) && in_array($reservation->status, ['Confirmed', 'Settled'], true)) {
+                $reservation->agreement_no = 'AGR-' . $reservation->reservation_code;
             }
         });
 
@@ -149,10 +200,12 @@ class ProjectReservation extends Model
                 if ($reservation->status === 'Settled') {
                     $lot->status = 'Sold';
                     $lot->sold_date = $lot->sold_date ?? now()->toDateString();
-                } elseif ($reservation->status === 'Cancelled') {
-                    $lot->status = 'Available';
-                    $lot->reservation_date = null;
-                    $lot->sold_date = null;
+                } elseif (in_array($reservation->status, ['Cancelled', 'Resold'], true)) {
+                    if ($reservation->status === 'Cancelled') {
+                        $lot->status = 'Available';
+                        $lot->reservation_date = null;
+                        $lot->sold_date = null;
+                    }
                 } elseif (in_array($reservation->status, ['Pending', 'Confirmed'], true)) {
                     $lot->status = 'Reserved';
                     $lot->reservation_date = $reservation->reservation_date?->toDateString() ?? now()->toDateString();
@@ -237,6 +290,26 @@ class ProjectReservation extends Model
     public function salesOfficer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sales_officer_id');
+    }
+
+    public function discountApprovedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'discount_approved_by_id');
+    }
+
+    public function paymentReceipts(): HasMany
+    {
+        return $this->hasMany(PaymentReceipt::class, 'project_reservation_id');
+    }
+
+    public function cancellations(): HasMany
+    {
+        return $this->hasMany(ReservationCancellation::class, 'project_reservation_id');
+    }
+
+    public function recoveryLogs(): HasMany
+    {
+        return $this->hasMany(RecoveryLog::class, 'project_reservation_id');
     }
 
     public function customerLetters(): HasMany

@@ -26,6 +26,7 @@ class Project extends Model implements HasMedia
         return [
             'date_of_purchase' => 'date',
             'selling_starts_on' => 'date',
+            'selling_start_date' => 'date',
             'introduced_date' => 'date',
             'drawn_date' => 'date',
             'attest_date' => 'date',
@@ -44,7 +45,17 @@ class Project extends Model implements HasMedia
             'total_reservations_perches' => 'decimal:4',
             'saleable_perches' => 'decimal:4',
             'commercial_perches' => 'decimal:4',
+            'commercial_extent_perches' => 'decimal:4',
             'residential_perches' => 'decimal:4',
+            'residential_extent_perches' => 'decimal:4',
+            'expected_outright_pct' => 'decimal:2',
+            'expected_bank_loan_pct' => 'decimal:2',
+            'expected_ep_pct' => 'decimal:2',
+            'ep_dp_distribution_json' => 'array',
+            'ep_tenure_distribution_json' => 'array',
+            'monthly_sales_plan_json' => 'array',
+            'land_bank_interest' => 'decimal:2',
+            'bridging_interest' => 'decimal:2',
             'negotiated_price_per_perch' => 'decimal:2',
             'total_purchase_price' => 'decimal:2',
             'perch_cost_price' => 'decimal:2',
@@ -92,6 +103,36 @@ class Project extends Model implements HasMedia
                 $project->negotiated_price_per_perch = (float) ($project->perch_cost_price ?? 0);
             } elseif ($project->isDirty('negotiated_price_per_perch')) {
                 $project->perch_cost_price = (float) ($project->negotiated_price_per_perch ?? 0);
+            }
+
+            if ($project->isDirty('commercial_extent_perches')) {
+                $project->commercial_perches = (float) ($project->commercial_extent_perches ?? 0);
+            } elseif ($project->isDirty('commercial_perches')) {
+                $project->commercial_extent_perches = (float) ($project->commercial_perches ?? 0);
+            }
+
+            if ($project->isDirty('residential_extent_perches')) {
+                $project->residential_perches = (float) ($project->residential_extent_perches ?? 0);
+            } elseif ($project->isDirty('residential_perches')) {
+                $project->residential_extent_perches = (float) ($project->residential_perches ?? 0);
+            }
+
+            if ($project->isDirty('development_months')) {
+                $project->development_period_months = (int) ($project->development_months ?: 3);
+            } elseif ($project->isDirty('development_period_months')) {
+                $project->development_months = (int) ($project->development_period_months ?: 3);
+            }
+
+            if ($project->isDirty('selling_months')) {
+                $project->selling_period_months = (int) ($project->selling_months ?: 6);
+            } elseif ($project->isDirty('selling_period_months')) {
+                $project->selling_months = (int) ($project->selling_period_months ?: 6);
+            }
+
+            if ($project->isDirty('selling_start_date')) {
+                $project->selling_starts_on = $project->selling_start_date;
+            } elseif ($project->isDirty('selling_starts_on')) {
+                $project->selling_start_date = $project->selling_starts_on;
             }
 
             $landPrice = (float) ($project->total_land_price ?: $project->total_purchase_price);
@@ -202,6 +243,16 @@ class Project extends Model implements HasMedia
     public function easyPaymentSchedules(): HasMany
     {
         return $this->hasMany(EasyPaymentSchedule::class);
+    }
+
+    public function expenseVouchers(): HasMany
+    {
+        return $this->hasMany(ExpenseVoucher::class);
+    }
+
+    public function paymentReceipts(): HasMany
+    {
+        return $this->hasMany(PaymentReceipt::class);
     }
 
     public function createdBy(): BelongsTo

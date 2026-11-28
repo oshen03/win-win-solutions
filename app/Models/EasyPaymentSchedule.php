@@ -64,6 +64,11 @@ class EasyPaymentSchedule extends Model
             ->orderBy('instalment_number');
     }
 
+    public function recoveryLogs(): HasMany
+    {
+        return $this->hasMany(RecoveryLog::class, 'easy_payment_schedule_id')->latest('id');
+    }
+
     public function getAgreedValueAttribute(): float
     {
         return round((float) $this->principal_amount + (float) $this->total_interest, 2);

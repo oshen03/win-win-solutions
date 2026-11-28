@@ -3,12 +3,15 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\BrokerageCommissionResource\Pages;
+use App\Filament\Resources\BrokerageCommissionResource\RelationManagers;
 use App\Models\BrokerageCommission;
+use App\Services\BrokerageCommissionService;
 use App\Services\SystemSettingsService;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -145,6 +148,19 @@ class BrokerageCommissionResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('generate_splits')
+                    ->label('Generate Commission Splits')
+                    ->icon('heroicon-o-calculator')
+                    ->color('primary')
+                    ->requiresConfirmation()
+                    ->action(function (BrokerageCommission $record): void {
+                        app(BrokerageCommissionService::class)->generateCommissionSplits($record);
+                        Notification::make()
+                            ->title('100% Commission Splits Generated')
+                            ->body("Splits generated for {$record->invoice_number} using configured System Settings percentages.")
+                            ->success()
+                            ->send();
+                    }),
                 Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
@@ -156,7 +172,9 @@ class BrokerageCommissionResource extends Resource
 
     public static function getRelations(): array
     {
-        return [];
+        return [
+            RelationManagers\PayoutSplitsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Widgets\LeadPipelineChartWidget;
+use App\Filament\Widgets\MarketingRoiWidget;
 use App\Filament\Widgets\ProjectProfitChartWidget;
 use App\Filament\Widgets\StatsOverviewWidget;
 use Filament\Http\Middleware\Authenticate;
@@ -54,6 +55,7 @@ class AdminPanelProvider extends PanelProvider
                 StatsOverviewWidget::class,
                 ProjectProfitChartWidget::class,
                 LeadPipelineChartWidget::class,
+                MarketingRoiWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

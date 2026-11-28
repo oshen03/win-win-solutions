@@ -6,7 +6,10 @@ use App\Filament\Resources\ProjectReservationResource\Pages;
 use App\Models\Customer;
 use App\Models\ProjectLot;
 use App\Models\ProjectReservation;
+use App\Models\User;
+use App\Services\AgreementOfSalePdfService;
 use App\Services\EasyPaymentCalculator;
+use App\Services\ProjectReservationService;
 use App\Services\ReservationPricingCalculator;
 use App\Services\SystemSettingsService;
 use Filament\Forms;
@@ -389,7 +392,18 @@ class ProjectReservationResource extends Resource
                         'info' => 'Confirmed',
                         'success' => 'Settled',
                         'danger' => 'Cancelled',
+                        'gray' => 'Resold',
                     ]),
+                Tables\Columns\TextColumn::make('discount_approval_status')
+                    ->label('Discount Approval')
+                    ->badge()
+                    ->color(fn (?string $state): string => match ($state) {
+                        'Approved' => 'success',
+                        'Pending' => 'warning',
+                        'Rejected' => 'danger',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
@@ -403,20 +417,127 @@ class ProjectReservationResource extends Resource
                     ->options(ProjectReservation::STATUSES),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\Action::make('initialize_loan')
-                    ->label('Init EP Loan')
-                    ->icon('heroicon-o-banknotes')
-                    ->color('warning')
-                    ->visible(fn (ProjectReservation $record): bool => $record->purchase_mode === 'Easy_Payment' && ! $record->easyPaymentSchedule()->exists())
-                    ->action(function (ProjectReservation $record): void {
-                        $schedule = EasyPaymentCalculator::initializeLoanAccountForReservation($record);
-                        Notification::make()
-                            ->title('EP Loan Account Created')
-                            ->body("Loan {$schedule->loan_number} initialized for {$record->customer_name}.")
-                            ->success()
-                            ->send();
-                    }),
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\EditAction::make(),
+                    Tables\Actions\Action::make('approve_discount')
+                        ->label('Approve Discount')
+                        ->icon('heroicon-o-check-circle')
+                        ->color('success')
+                        ->visible(fn (ProjectReservation $record): bool => (float) $record->discount_amount > 0
+                            && $record->discount_approval_status === 'Pending'
+                            && (auth()->user()?->hasAnyRole(['Super Admin', 'Director', 'Branch Manager']) ?? false))
+                        ->requiresConfirmation()
+                        ->action(function (ProjectReservation $record): void {
+                            app(ProjectReservationService::class)->approveDiscount($record, auth()->user());
+                            Notification::make()->title("Discount Approved for {$record->reservation_code}")->success()->send();
+                        }),
+                    Tables\Actions\Action::make('reject_discount')
+                        ->label('Reject Discount')
+                        ->icon('heroicon-o-x-circle')
+                        ->color('danger')
+                        ->visible(fn (ProjectReservation $record): bool => (float) $record->discount_amount > 0
+                            && $record->discount_approval_status === 'Pending'
+                            && (auth()->user()?->hasAnyRole(['Super Admin', 'Director', 'Branch Manager']) ?? false))
+                        ->form([
+                            Forms\Components\Textarea::make('reason')->label('Rejection Reason')->required(),
+                        ])
+                        ->action(function (ProjectReservation $record, array $data): void {
+                            app(ProjectReservationService::class)->rejectDiscount($record, (string) $data['reason'], auth()->user());
+                            Notification::make()->title("Discount Rejected for {$record->reservation_code}")->danger()->send();
+                        }),
+                    Tables\Actions\Action::make('agreement_pdf')
+                        ->label('Download Agreement of Sale')
+                        ->icon('heroicon-o-document-arrow-down')
+                        ->color('info')
+                        ->action(fn (ProjectReservation $record) => AgreementOfSalePdfService::download($record)),
+                    Tables\Actions\Action::make('initialize_loan')
+                        ->label('Init EP Loan')
+                        ->icon('heroicon-o-banknotes')
+                        ->color('warning')
+                        ->visible(fn (ProjectReservation $record): bool => $record->purchase_mode === 'Easy_Payment' && ! $record->easyPaymentSchedule()->exists())
+                        ->action(function (ProjectReservation $record): void {
+                            $schedule = EasyPaymentCalculator::initializeLoanAccountForReservation($record);
+                            Notification::make()
+                                ->title('EP Loan Account Created')
+                                ->body("Loan {$schedule->loan_number} initialized for {$record->customer_name}.")
+                                ->success()
+                                ->send();
+                        }),
+                    Tables\Actions\Action::make('cancel_refund')
+                        ->label('Cancel & Refund')
+                        ->icon('heroicon-o-x-circle')
+                        ->color('danger')
+                        ->visible(fn (ProjectReservation $record): bool => ! in_array($record->status, ['Cancelled', 'Resold'], true))
+                        ->form(fn (ProjectReservation $record): array => [
+                            Forms\Components\TextInput::make('non_refundable_forfeited')
+                                ->label('Non-Refundable Deposit Forfeited (LKR)')
+                                ->numeric()
+                                ->default((float) $record->non_refundable_deposit)
+                                ->required(),
+                            Forms\Components\TextInput::make('admin_fee_deducted')
+                                ->label('Administrative Fee Deducted (LKR)')
+                                ->numeric()
+                                ->default(0)
+                                ->required(),
+                            Forms\Components\Textarea::make('reason')
+                                ->label('Cancellation Reason')
+                                ->required(),
+                        ])
+                        ->action(function (ProjectReservation $record, array $data): void {
+                            $c = app(ProjectReservationService::class)->cancelAndRefund(
+                                $record,
+                                (float) ($data['non_refundable_forfeited'] ?? 0),
+                                (float) ($data['admin_fee_deducted'] ?? 0),
+                                (string) $data['reason'],
+                                auth()->user()
+                            );
+                            Notification::make()
+                                ->title("Reservation {$record->reservation_code} Cancelled")
+                                ->body('Net Refundable: Rs. ' . number_format((float) $c->net_refundable_or_transfer_amount, 2))
+                                ->warning()
+                                ->send();
+                        }),
+                    Tables\Actions\Action::make('resale_transfer')
+                        ->label('Resale / Transfer Equity')
+                        ->icon('heroicon-o-arrow-path')
+                        ->color('primary')
+                        ->visible(fn (ProjectReservation $record): bool => ! in_array($record->status, ['Cancelled', 'Resold'], true))
+                        ->form([
+                            Forms\Components\Select::make('new_customer_id')
+                                ->label('New Buyer (CRM Customer)')
+                                ->options(fn (): array => Customer::query()->get()->mapWithKeys(fn (Customer $c) => [$c->id => "{$c->customer_code} — {$c->full_name}"])->all())
+                                ->searchable()
+                                ->required(),
+                            Forms\Components\TextInput::make('admin_fee_deducted')
+                                ->label('Transfer / Admin Fee (LKR)')
+                                ->numeric()
+                                ->default(0)
+                                ->required(),
+                            Forms\Components\Select::make('new_purchase_mode')
+                                ->label('New Purchase Mode')
+                                ->options(ProjectReservation::PURCHASE_MODES)
+                                ->default('Outright'),
+                            Forms\Components\Textarea::make('reason')
+                                ->label('Resale / Assignment Reason')
+                                ->required(),
+                        ])
+                        ->action(function (ProjectReservation $record, array $data): void {
+                            $newCustomer = Customer::findOrFail($data['new_customer_id']);
+                            $resale = app(ProjectReservationService::class)->resaleTransfer(
+                                $record,
+                                $newCustomer,
+                                (float) ($data['admin_fee_deducted'] ?? 0),
+                                (string) $data['reason'],
+                                auth()->user(),
+                                $data['new_purchase_mode'] ?? null
+                            );
+                            Notification::make()
+                                ->title("Equity Transferred to {$newCustomer->full_name}")
+                                ->body("New Reservation {$resale->newReservation?->reservation_code} created & Resale Letter queued.")
+                                ->success()
+                                ->send();
+                        }),
+                ]),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

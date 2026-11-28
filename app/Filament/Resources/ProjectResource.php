@@ -823,6 +823,23 @@ class ProjectResource extends Resource
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
                     Tables\Actions\EditAction::make(),
+                    Tables\Actions\Action::make('feasibility')
+                        ->label('5-Tab Feasibility & Variance')
+                        ->icon('heroicon-o-chart-bar')
+                        ->color('primary')
+                        ->url(fn (Project $record): string => static::getUrl('feasibility', ['record' => $record])),
+                    Tables\Actions\Action::make('load_cost_template')
+                        ->label('Load 21-Section Cost Template')
+                        ->icon('heroicon-o-calculator')
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->action(function (Project $record): void {
+                            ProjectFinancialCalculator::loadCostTemplateForProject($record);
+                            Notification::make()
+                                ->title('21-Section Cost Template Loaded')
+                                ->success()
+                                ->send();
+                        }),
 
                     Tables\Actions\Action::make('export_excel')
                         ->label('Export Feasibility Excel')
@@ -918,6 +935,7 @@ class ProjectResource extends Resource
             'create' => Pages\CreateProject::route('/create'),
             'view' => Pages\ViewProject::route('/{record}'),
             'edit' => Pages\EditProject::route('/{record}/edit'),
+            'feasibility' => Pages\ProjectFeasibilityPage::route('/{record}/feasibility'),
         ];
     }
 
