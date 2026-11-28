@@ -79,6 +79,21 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/sell-property" className="transition hover:text-brand-red">
+                  Sell / List Your Property
+                </Link>
+              </li>
+              <li>
+                <Link href="/calculators" className="transition hover:text-brand-red">
+                  Stamp Duty &amp; EP Calculators
+                </Link>
+              </li>
+              <li>
+                <Link href="/portal" className="transition hover:text-brand-red">
+                  Customer Self-Service Portal
+                </Link>
+              </li>
+              <li>
                 <Link href="/oshen" className="transition hover:text-brand-red">
                   Director Profile
                 </Link>
@@ -94,7 +109,7 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-2.5 text-sm text-ink-muted">
               <li>
                 <Link
-                  href="/#services"
+                  href="/services/real-estate-brokerage"
                   className="transition hover:text-brand-red"
                 >
                   Real Estate &amp; Land Brokering
@@ -102,7 +117,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
-                  href="/#services"
+                  href="/services/residential-construction"
                   className="transition hover:text-brand-red"
                 >
                   Residential Construction &amp; BOQ
@@ -110,7 +125,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
-                  href="/#services"
+                  href="/services/solar-engineering"
                   className="transition hover:text-brand-red"
                 >
                   Solar Energy &amp; Civil Engineering
@@ -118,7 +133,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
-                  href="/#services"
+                  href="/services/digital-solutions"
                   className="transition hover:text-brand-red"
                 >
                   Web &amp; Digital Growth Systems

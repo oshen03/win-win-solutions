@@ -1,14 +1,23 @@
 import type {
   ApiResponse,
+  CustomerPortalDashboard,
   HomePortalData,
   InquiryPayload,
   InquiryResponse,
   PageMeta,
   PaginatedPropertiesResponse,
+  PortalContract,
+  PortalLoginResponse,
+  PortalReceipt,
+  PortalReservation,
   Project,
   ProjectsResponse,
   PropertyAdsResponse,
   PropertyDetailResponse,
+  PublicConfig,
+  SellerSubmissionPayload,
+  SellerSubmissionResponse,
+  ServiceQuotePayload,
   ServicesResponse,
 } from "@/types/api";
 
@@ -271,4 +280,161 @@ export async function submitInquiry(
   payload: InquiryPayload,
 ): Promise<InquiryResponse> {
   return apiPost<InquiryResponse, InquiryPayload>("/inquiries", payload);
+}
+
+export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
+  company: {
+    legalName: "Win Win Solutions (Pvt) Ltd",
+    regNo: "PV 00357665",
+    address: "NO 08, Jubilee Shopping Mall, Kandy Road, Kegalle 71000, Sri Lanka",
+    hotline: "+94 77 732 8472",
+    whatsapp: "+94 74 258 6690",
+    email: "info@winwinsolutions.lk",
+    officeHours: "Mon–Sat 8:30 AM – 5:30 PM",
+  },
+  calculators: {
+    vatRatePct: 18.0,
+    ssclRatePct: 2.5,
+    stampDutyTier1Limit: 100000,
+    stampDutyTier1Pct: 3.0,
+    stampDutyTier2Pct: 4.0,
+    defaultDownPaymentPct: 30.0,
+    epDefaultAnnualInterestPct: 18.0,
+    defaultLegalFeePct: 1.0,
+  },
+  districts: [
+    { id: 1, name: "Kegalle", province: "Sabaragamuwa" },
+    { id: 2, name: "Kandy", province: "Central" },
+    { id: 3, name: "Colombo", province: "Western" },
+    { id: 4, name: "Kurunegala", province: "North Western" },
+    { id: 5, name: "Gampaha", province: "Western" },
+  ],
+  deedTypes: [
+    { id: 1, name: "Sinnakkara" },
+    { id: 2, name: "Bim Saviya Class 1" },
+    { id: 3, name: "Bim Saviya Class 2" },
+    { id: 4, name: "Special Grant" },
+  ],
+};
+
+export async function getPublicConfig(): Promise<PublicConfig> {
+  try {
+    const res = await apiGet<ApiResponse<PublicConfig>>("/public-config", {
+      revalidate: 300,
+      tags: ["public-config"],
+    });
+    return res.data;
+  } catch {
+    return DEFAULT_PUBLIC_CONFIG;
+  }
+}
+
+export async function submitSellerSubmission(
+  payload: SellerSubmissionPayload,
+): Promise<SellerSubmissionResponse> {
+  return apiPost<SellerSubmissionResponse, SellerSubmissionPayload>(
+    "/seller-submissions",
+    payload,
+  );
+}
+
+export async function submitServiceQuote(
+  payload: ServiceQuotePayload,
+): Promise<InquiryResponse> {
+  return apiPost<InquiryResponse, ServiceQuotePayload>(
+    "/service-quotes",
+    payload,
+  );
+}
+
+export async function portalLogin(
+  identifier: string,
+  password: string,
+): Promise<PortalLoginResponse> {
+  return apiPost<
+    PortalLoginResponse,
+    { identifier: string; password: string; device_name: string }
+  >("/portal/login", {
+    identifier,
+    password,
+    device_name: "winwin-customer-portal",
+  });
+}
+
+export async function portalLogout(token: string): Promise<void> {
+  await apiPost<unknown, Record<string, never>>(
+    "/portal/logout",
+    {},
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+}
+
+export async function getPortalDashboard(
+  token: string,
+): Promise<CustomerPortalDashboard> {
+  const res = await apiGet<ApiResponse<CustomerPortalDashboard>>(
+    "/portal/dashboard",
+    {
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  return res.data;
+}
+
+export async function getPortalReservations(
+  token: string,
+): Promise<PortalReservation[]> {
+  const res = await apiGet<ApiResponse<PortalReservation[]>>(
+    "/portal/reservations",
+    {
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  return res.data;
+}
+
+export async function getPortalReceipts(
+  token: string,
+): Promise<PortalReceipt[]> {
+  const res = await apiGet<ApiResponse<PortalReceipt[]>>("/portal/receipts", {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data;
+}
+
+export async function getPortalContracts(
+  token: string,
+): Promise<PortalContract[]> {
+  const res = await apiGet<ApiResponse<PortalContract[]>>("/portal/contracts", {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.data;
+}
+
+export async function downloadAuthenticatedPdf(
+  url: string,
+  token: string,
+  filename: string,
+): Promise<void> {
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new Error(`Unable to download PDF (${response.status})`);
+  }
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
 }

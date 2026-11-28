@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getProjects, getProperties, SITE_URL } from "@/lib/api";
+import { SERVICE_VERTICALS } from "@/lib/servicesCatalog";
 
 export const revalidate = 300;
 
@@ -31,6 +32,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
     },
+    {
+      url: `${SITE_URL}/services`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${SITE_URL}/sell-property`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${SITE_URL}/calculators`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    ...SERVICE_VERTICALS.map((service) => ({
+      url: `${SITE_URL}/services/${service.slug}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
   ];
 
   const dynamicEntries: MetadataRoute.Sitemap = [];

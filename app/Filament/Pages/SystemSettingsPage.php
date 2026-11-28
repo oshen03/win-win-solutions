@@ -320,7 +320,7 @@ class SystemSettingsPage extends Page implements HasForms
                                             ->required(),
                                     ]),
 
-                                Forms\Components\Section::make('Public Services Catalog (/api/v1/services)')
+                                    Forms\Components\Section::make('Public Services Catalog (/api/v1/services)')
                                     ->schema([
                                         Forms\Components\Repeater::make('services_catalog_json')
                                             ->label('Service Pillars')
@@ -334,6 +334,56 @@ class SystemSettingsPage extends Page implements HasForms
                                                 Forms\Components\Textarea::make('shortDescription')->label('Short Description')->rows(2)->required(),
                                                 Forms\Components\TagsInput::make('highlights')->columnSpanFull(),
                                             ]),
+                                    ]),
+                            ]),
+
+                        // TAB 6: SMS Gateway & Automated Alerts
+                        Forms\Components\Tabs\Tab::make('6. SMS & Notifications')
+                            ->icon('heroicon-o-envelope-open')
+                            ->schema([
+                                Forms\Components\Section::make('Sri Lanka SMS Gateway Configuration')
+                                    ->columns(3)
+                                    ->schema([
+                                        Forms\Components\Select::make('sms_driver')
+                                            ->label('SMS Driver')
+                                            ->options([
+                                                'log' => 'Log / Sandbox Simulator',
+                                                'notify_lk' => 'Notify.lk',
+                                                'text_lk' => 'Text.lk',
+                                                'dialog_esms' => 'Dialog eSMS',
+                                                'generic_http' => 'Generic HTTP Webhook',
+                                            ])
+                                            ->default('log')
+                                            ->required(),
+                                        Forms\Components\TextInput::make('sms_sender_id')
+                                            ->label('Sender Mask ID')
+                                            ->default('WinWinSol'),
+                                        Forms\Components\TextInput::make('sms_user_id')
+                                            ->label('Gateway User ID'),
+                                        Forms\Components\TextInput::make('sms_api_endpoint')
+                                            ->label('API Endpoint URL')
+                                            ->columnSpan(2),
+                                        Forms\Components\TextInput::make('sms_api_key')
+                                            ->label('API Key / Secret Token')
+                                            ->password()
+                                            ->revealable(),
+                                    ]),
+                                Forms\Components\Section::make('Automation Event Toggles')
+                                    ->columns(3)
+                                    ->schema([
+                                        Forms\Components\Toggle::make('notify_on_receipt_posted')->label('Receipt Posted'),
+                                        Forms\Components\Toggle::make('notify_on_cheque_status')->label('Cheque Cleared / Bounced'),
+                                        Forms\Components\Toggle::make('notify_on_web_inquiry')->label('Web Inquiries & Seller Leads'),
+                                        Forms\Components\Toggle::make('notify_on_ep_reminder')->label('EP Instalment Reminders'),
+                                        Forms\Components\Toggle::make('notify_on_milestone_invoice')->label('Milestone Invoices'),
+                                    ]),
+                                Forms\Components\Section::make('Editable SMS Templates')
+                                    ->columns(2)
+                                    ->schema([
+                                        Forms\Components\Textarea::make('sms_template_receipt_posted')->rows(2),
+                                        Forms\Components\Textarea::make('sms_template_cheque_bounced')->rows(2),
+                                        Forms\Components\Textarea::make('sms_template_ep_reminder')->rows(2),
+                                        Forms\Components\Textarea::make('sms_template_milestone_invoice')->rows(2),
                                     ]),
                             ]),
                     ])

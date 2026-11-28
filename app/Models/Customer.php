@@ -8,12 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 class Customer extends Model
 {
-    use HasFactory, LogsActivity, SoftDeletes;
+    use HasApiTokens, HasFactory, LogsActivity, SoftDeletes;
 
     public const TITLES = [
         'Mr' => 'Mr.',
@@ -48,11 +49,15 @@ class Customer extends Model
 
     protected $guarded = ['id'];
 
+    protected $hidden = ['portal_password'];
+
     protected function casts(): array
     {
         return [
             'date_of_birth' => 'date',
             'monthly_income' => 'decimal:2',
+            'portal_enabled' => 'boolean',
+            'portal_last_login_at' => 'datetime',
         ];
     }
 
@@ -119,6 +124,16 @@ class Customer extends Model
     public function easyPaymentSchedules(): HasMany
     {
         return $this->hasMany(EasyPaymentSchedule::class, 'customer_id');
+    }
+
+    public function serviceContracts(): HasMany
+    {
+        return $this->hasMany(ServiceContract::class, 'customer_id');
+    }
+
+    public function paymentReceipts(): HasMany
+    {
+        return $this->hasMany(PaymentReceipt::class, 'customer_id');
     }
 
     public function getHasKycDocumentsAttribute(): bool

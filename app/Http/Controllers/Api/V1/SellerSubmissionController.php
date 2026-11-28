@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\V1\StoreSellerSubmissionRequest;
+use App\Models\BrokerageProperty;
+use App\Services\LandExtentConverter;
+use App\Services\NotificationDispatchService;
+use App\Services\SystemSettingsService;
+use Illuminate\Http\JsonResponse;
+
+class SellerSubmissionController extends Controller
+{
+    public function store(
+        StoreSellerSubmissionRequest $request,
+        SystemSettingsService $settings,
+        NotificationDispatchService $notifier
+    ): JsonResponse {
+        $data = $request->validated();
+
+        $acs = (float) ($data['acres'] ?? 0);
+        $rds = (float) ($data['roods'] ?? 0);
+        $pcs = (float) ($data['perches'] ?? 0);
+        $totalPerches = LandExtentConverter::toPerches($acs, $rds, $pcs);
+
+        $deedType = in_array($data['deedType'] ?? 'Sinnakkara', ['Sinnakkara', 'Bim Saviya Class 1', 'Bim Saviya Class 2', 'Special Grant', 'Other'], true)
+            ? ($data['deedType'] ?? 'Sinnakkara')
+            : 'Other';
+
+        $property = BrokerageProperty::create([
+            'title' => $data['title'],
+            'property_type' => $data['propertyType'],
+            'district' => $data['district'],
+            'city' => $data['city'],
+            'extent_acres' => $acs,
+            'extent_roods' => $rds,
+            'extent_perches' => $pcs,
+            'total_extent_perches' => $totalPerches,
+            'price_type' => 'Total Price',
+            'asking_price' => (float) $data['askingPrice'],
+            'expected_net_price' => (float) $data['askingPrice'],
+            'agreed_commission_pct' => $settings->getFloat('default_brokerage_fee_pct', 3.0),
+            'deed_type' => $deedType,
+            'seller_name' => $data['ownerName'],
+            'seller_phone' => $data['phone'],
+            'seller_address' => $data['email'] ?? null,
+            'description' => $data['notes'] ?? null,
+            'status' => 'Pending_Review',
+        ]);
+
+        if ($request->hasFile('photos')) {
+            foreach ($request->file('photos') as $file) {
+                $property->addMedia($file)->toMediaCollection('property_photos');
+            }
+        }
+
+        if ($settings->getBool('notify_on_web_inquiry', true)) {
+            $adminPhone = (string) $settings->get('company_hotline', '0777328472');
+            $normalized = $notifier->normalizeSriLankanPhone($adminPhone);
+            if ($normalized) {
+                $notifier->dispatch(
+                    'sms',
+                    'seller_submission',
+                    $normalized,
+                    'Brokerage Admin',
+                    null,
+                    "New Seller Submission: {$property->title} ({$property->city}) by {$data['ownerName']} ({$data['phone']}). Status: Pending_Review.",
+                    $property
+                );
+            }
+        }
+
+        return response()->json([
+            'message' => 'Thank you! Your property submission has been received for verification by our brokerage team.',
+            'data' => [
+                'id' => $property->id,
+                'title' => $property->title,
+                'status' => $property->status,
+                'totalExtentPerches' => (float) $property->total_extent_perches,
+            ],
+        ], 201);
+    }
+}

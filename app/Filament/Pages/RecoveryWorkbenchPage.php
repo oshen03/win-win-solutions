@@ -240,6 +240,37 @@ class RecoveryWorkbenchPage extends Page implements HasTable
 
                         Notification::make()->title('Recovery Log Saved')->success()->send();
                     }),
+                Tables\Actions\Action::make('send_sms_reminder')
+                    ->label('Send SMS Reminder')
+                    ->icon('heroicon-o-phone')
+                    ->color('info')
+                    ->requiresConfirmation()
+                    ->action(function (EasyPaymentSchedule $record): void {
+                        $arrears = self::computeScheduleArrears($record);
+                        $customer = $record->customer;
+                        $res = $record->reservation;
+                        $phone = $customer?->phone_primary ?? $res?->customer_phone;
+                        $name = $customer?->full_name ?? $res?->customer_name ?? 'Valued Customer';
+
+                        app(\App\Services\NotificationDispatchService::class)->sendSmsFromTemplate(
+                            eventType: 'ep_reminder',
+                            templateKey: 'sms_template_ep_reminder',
+                            defaultTemplate: 'Dear {customer_name}, your Easy Payment instalment of Rs. {amount} ({lot_no}) is overdue. Balance: Rs. {balance}. - Win Win Solutions',
+                            recipientPhone: $phone,
+                            recipientName: $name,
+                            placeholders: [
+                                'customer_name' => $name,
+                                'amount' => number_format($arrears['overdue_amount'], 2),
+                                'lot_no' => $record->loan_number ?? '',
+                                'due_date' => now()->format('d M Y'),
+                                'balance' => number_format((float) $record->outstanding_balance, 2),
+                            ],
+                            notifiable: $record,
+                            toggleKey: 'notify_on_ep_reminder'
+                        );
+
+                        Notification::make()->title("SMS Reminder Dispatched for {$record->loan_number}")->success()->send();
+                    }),
                 Tables\Actions\Action::make('send_1st_reminder')
                     ->label('1st Reminder')
                     ->icon('heroicon-o-envelope-open')

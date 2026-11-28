@@ -10,9 +10,10 @@ const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/properties", label: "Properties" },
   { href: "/projects", label: "Land Projects" },
-  { href: "/#services", label: "Services" },
-  { href: "/oshen", label: "Director" },
-  { href: "/#contact", label: "Contact" },
+  { href: "/services", label: "Services" },
+  { href: "/sell-property", label: "Sell Property" },
+  { href: "/calculators", label: "Calculators" },
+  { href: "/portal", label: "Customer Portal" },
 ];
 
 export function SiteHeader() {

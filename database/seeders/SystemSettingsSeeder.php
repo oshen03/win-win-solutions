@@ -140,6 +140,22 @@ class SystemSettingsSeeder extends Seeder
                     ],
                 ],
             ]), 'json', 'Public Services Catalog', 'Service pillars exposed via /api/v1/services and /api/v1/home.'],
+
+            // 6. SMS Gateway & Automated Alerts
+            ['notifications', 'sms_driver', 'log', 'string', 'SMS Gateway Driver', 'Supported: log, notify_lk, text_lk, dialog_esms, generic_http'],
+            ['notifications', 'sms_api_endpoint', '', 'string', 'SMS Gateway API Endpoint', 'Provider HTTP endpoint URL for live SMS dispatch.'],
+            ['notifications', 'sms_api_key', '', 'string', 'SMS API Key / Token', 'Secret provider API token (never exposed publicly).'],
+            ['notifications', 'sms_user_id', '', 'string', 'SMS User / Account ID', 'Provider account ID if required (e.g. Notify.lk).'],
+            ['notifications', 'sms_sender_id', 'WinWinSol', 'string', 'SMS Sender ID / Mask', 'Alphanumeric sender mask shown on customer phones.'],
+            ['notifications', 'notify_on_receipt_posted', '1', 'boolean', 'Notify on Receipt Posted', 'Send SMS/Email alert when a cashier receipt is posted or cheque clears.'],
+            ['notifications', 'notify_on_cheque_status', '1', 'boolean', 'Notify on Cheque Status', 'Send alert on cheque clearance or dishonour/bounce.'],
+            ['notifications', 'notify_on_web_inquiry', '1', 'boolean', 'Notify on Web Inquiry / Seller Lead', 'Send alert to executives on website inquiries & seller submissions.'],
+            ['notifications', 'notify_on_ep_reminder', '1', 'boolean', 'Notify on Easy Payment Reminder', 'Enable automated upcoming/overdue EP instalment reminders.'],
+            ['notifications', 'notify_on_milestone_invoice', '1', 'boolean', 'Notify on Milestone Invoice', 'Send alert to client when a Construction milestone invoice is issued.'],
+            ['notifications', 'sms_template_receipt_posted', 'Dear {customer_name}, we received Rs. {amount} (Receipt {receipt_no}) for {project_name}. Balance: Rs. {balance}. - Win Win Solutions', 'text', 'Receipt Posted SMS Template', 'Placeholders: {customer_name}, {receipt_no}, {amount}, {balance}, {project_name}'],
+            ['notifications', 'sms_template_cheque_bounced', 'URGENT: Dear {customer_name}, cheque for Receipt {receipt_no} (Rs. {amount}) was returned unpaid. Please contact Accounts immediately. - Win Win Solutions', 'text', 'Cheque Bounced SMS Template', 'Placeholders: {customer_name}, {receipt_no}, {amount}'],
+            ['notifications', 'sms_template_ep_reminder', 'Dear {customer_name}, your Easy Payment instalment of Rs. {amount} ({lot_no}) is due on {due_date}. Balance: Rs. {balance}. - Win Win Solutions', 'text', 'EP Reminder SMS Template', 'Placeholders: {customer_name}, {amount}, {lot_no}, {due_date}, {balance}'],
+            ['notifications', 'sms_template_milestone_invoice', 'Dear {customer_name}, stage invoice {receipt_no} for Rs. {amount} ({project_name}) has been issued due {due_date}. - Win Win Solutions', 'text', 'Milestone Invoice SMS Template', 'Placeholders: {customer_name}, {receipt_no}, {amount}, {project_name}, {due_date}'],
         ];
 
         foreach ($settings as [$group, $key, $value, $type, $label, $description]) {

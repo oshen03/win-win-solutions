@@ -16,12 +16,18 @@ class ProjectLotResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $perchPrice = (float) ($this->perch_price > 0 ? $this->perch_price : $this->price_per_perch);
+        $salePrice = (float) ($this->sale_price > 0 ? $this->sale_price : $this->total_price);
+
         return [
             'id' => $this->id,
             'lotNumber' => $this->lot_number,
-            'extentPerches' => (float) $this->extent_pcs,
-            'pricePerPerch' => (float) $this->price_per_perch,
-            'totalPrice' => (float) $this->total_price,
+            'planSequence' => $this->plan_sequence !== null ? (int) $this->plan_sequence : null,
+            'extentPerches' => (float) ($this->lot_extent > 0 ? $this->lot_extent : $this->extent_pcs),
+            'perchPrice' => $perchPrice,
+            'salePrice' => $salePrice,
+            'pricePerPerch' => $perchPrice,
+            'totalPrice' => $salePrice,
             'status' => $this->status,
             'salesMethod' => $this->sales_method ?: 'Open',
             'reservationDate' => $this->reservation_date?->toDateString(),

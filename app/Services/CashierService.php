@@ -88,6 +88,7 @@ class CashierService
                 ]);
             } else {
                 $this->applyPostedReceiptCredit($receipt);
+                $this->dispatchReceiptPostedAlert($receipt);
             }
 
             return $receipt->fresh(['cheques', 'reservation', 'customer']);
@@ -128,6 +129,7 @@ class CashierService
                 $receipt->status = 'Posted';
                 $receipt->save();
                 $this->applyPostedReceiptCredit($receipt);
+                $this->dispatchReceiptPostedAlert($receipt);
             }
         });
     }
@@ -155,7 +157,53 @@ class CashierService
                 'reversed_by_id' => $actor->id,
                 'reversal_reason' => "Cheque #{$cheque->cheque_no} bounced: {$reason}",
             ]);
+
+            app(NotificationDispatchService::class)->sendSmsFromTemplate(
+                eventType: 'cheque_bounced',
+                templateKey: 'sms_template_cheque_bounced',
+                defaultTemplate: 'URGENT: Dear {customer_name}, cheque for Receipt {receipt_no} (Rs. {amount}) was returned unpaid. Please contact Accounts immediately. - Win Win Solutions',
+                recipientPhone: $receipt->payer_phone ?? $receipt->customer?->phone_primary,
+                recipientName: $receipt->payer_name,
+                placeholders: [
+                    'customer_name' => $receipt->payer_name,
+                    'receipt_no' => $receipt->receipt_no,
+                    'amount' => number_format((float) $receipt->amount, 2),
+                ],
+                notifiable: $cheque,
+                toggleKey: 'notify_on_cheque_status'
+            );
         });
+    }
+
+    protected function dispatchReceiptPostedAlert(PaymentReceipt $receipt): void
+    {
+        $receipt->loadMissing(['project', 'reservation', 'customer']);
+        $phone = $receipt->payer_phone ?? $receipt->customer?->phone_primary;
+        if (! $phone) {
+            return;
+        }
+
+        $balance = 0.0;
+        if ($receipt->reservation) {
+            $balance = max(0.0, round((float) $receipt->reservation->net_selling_price - (float) $receipt->reservation->current_payment, 2));
+        }
+
+        app(NotificationDispatchService::class)->sendSmsFromTemplate(
+            eventType: 'receipt_posted',
+            templateKey: 'sms_template_receipt_posted',
+            defaultTemplate: 'Dear {customer_name}, we received Rs. {amount} (Receipt {receipt_no}) for {project_name}. Balance: Rs. {balance}. - Win Win Solutions',
+            recipientPhone: $phone,
+            recipientName: $receipt->payer_name,
+            placeholders: [
+                'customer_name' => $receipt->payer_name,
+                'receipt_no' => $receipt->receipt_no,
+                'amount' => number_format((float) $receipt->amount, 2),
+                'project_name' => $receipt->project?->name ?? 'Win Win Solutions',
+                'balance' => number_format($balance, 2),
+            ],
+            notifiable: $receipt,
+            toggleKey: 'notify_on_receipt_posted'
+        );
     }
 
     /**

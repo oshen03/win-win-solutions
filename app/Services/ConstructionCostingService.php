@@ -77,6 +77,26 @@ class ConstructionCostingService
                     ->sum('net_payable'), 2),
             ]);
 
+            $customer = $contract->customer;
+            if ($customer?->phone_primary) {
+                app(NotificationDispatchService::class)->sendSmsFromTemplate(
+                    eventType: 'milestone_invoice',
+                    templateKey: 'sms_template_milestone_invoice',
+                    defaultTemplate: 'Dear {customer_name}, stage invoice {receipt_no} for Rs. {amount} ({project_name}) has been issued due {due_date}. - Win Win Solutions',
+                    recipientPhone: $customer->phone_primary,
+                    recipientName: $customer->full_name,
+                    placeholders: [
+                        'customer_name' => $customer->full_name,
+                        'receipt_no' => $milestone->invoice_no,
+                        'amount' => number_format((float) $milestone->net_payable, 2),
+                        'project_name' => $contract->title,
+                        'due_date' => $milestone->due_date?->format('d M Y') ?? 'upon presentation',
+                    ],
+                    notifiable: $milestone,
+                    toggleKey: 'notify_on_milestone_invoice'
+                );
+            }
+
             return $milestone->fresh();
         });
     }

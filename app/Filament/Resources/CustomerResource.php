@@ -9,9 +9,11 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Infolists;
 use Filament\Infolists\Infolist;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Hash;
 
 class CustomerResource extends Resource
 {
@@ -292,6 +294,33 @@ class CustomerResource extends Resource
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('portal_access')
+                    ->label('Portal Access')
+                    ->icon('heroicon-o-shield-check')
+                    ->color('info')
+                    ->form(fn (Customer $record): array => [
+                        Forms\Components\Toggle::make('portal_enabled')
+                            ->label('Enable Customer Portal Access')
+                            ->default((bool) $record->portal_enabled),
+                        Forms\Components\TextInput::make('portal_password')
+                            ->label('New / Temporary Password')
+                            ->password()
+                            ->revealable()
+                            ->minLength(6)
+                            ->helperText('Leave blank to keep existing password.'),
+                    ])
+                    ->action(function (Customer $record, array $data): void {
+                        $updates = ['portal_enabled' => (bool) ($data['portal_enabled'] ?? false)];
+                        if (! empty($data['portal_password'])) {
+                            $updates['portal_password'] = Hash::make((string) $data['portal_password']);
+                        }
+                        $record->update($updates);
+                        Notification::make()
+                            ->title('Customer Portal Access Updated')
+                            ->body($updates['portal_enabled'] ? "Portal login active for {$record->customer_code}." : "Portal disabled for {$record->customer_code}.")
+                            ->success()
+                            ->send();
+                    }),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

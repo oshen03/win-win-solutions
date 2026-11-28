@@ -178,7 +178,10 @@ export interface ProjectFinancials {
 export interface ProjectLot {
   id: number;
   lotNumber: string;
+  planSequence?: number | null;
   extentPerches: number;
+  perchPrice?: number;
+  salePrice?: number;
   pricePerPerch: number;
   totalPrice: number;
   status: "Available" | "Reserved" | "Sold" | string;
@@ -380,4 +383,223 @@ export interface InquiryRecord {
 export interface InquiryResponse {
   message: string;
   data: InquiryRecord;
+}
+
+export interface DistrictOption {
+  id: number;
+  name: string;
+  province: string | null;
+}
+
+export interface DeedTypeOption {
+  id: number;
+  name: string;
+}
+
+export interface PublicConfig {
+  company: {
+    legalName: string;
+    regNo: string;
+    address: string;
+    hotline: string;
+    whatsapp: string;
+    email: string;
+    officeHours: string;
+  };
+  calculators: {
+    vatRatePct: number;
+    ssclRatePct: number;
+    stampDutyTier1Limit: number;
+    stampDutyTier1Pct: number;
+    stampDutyTier2Pct: number;
+    defaultDownPaymentPct: number;
+    epDefaultAnnualInterestPct: number;
+    defaultLegalFeePct: number;
+  };
+  districts: DistrictOption[];
+  deedTypes: DeedTypeOption[];
+}
+
+export interface SellerSubmissionPayload {
+  ownerName: string;
+  phone: string;
+  email?: string;
+  title: string;
+  district: string;
+  city: string;
+  propertyType: string;
+  acres: number;
+  roods: number;
+  perches: number;
+  askingPrice: number;
+  deedType: string;
+  notes?: string;
+}
+
+export interface SellerSubmissionResponse {
+  message: string;
+  data: {
+    id: number;
+    title: string;
+    status: string;
+    totalExtentPerches: number;
+  };
+}
+
+export type ServiceVerticalKey =
+  | "Residential_Construction"
+  | "Land_Development_Contract"
+  | "Solar_Engineering"
+  | "Digital_Services";
+
+export interface ServiceQuotePayload {
+  customerName: string;
+  phone: string;
+  email?: string;
+  district?: string;
+  location?: string;
+  vertical: ServiceVerticalKey;
+  estimatedScope?: string;
+  estimatedBudget?: number;
+  notes?: string;
+}
+
+export interface CustomerPortalProfile {
+  id: number;
+  customerCode: string;
+  title: string;
+  fullName: string;
+  nicOrPassport: string;
+  phonePrimary: string;
+  email: string | null;
+  permanentAddress: string;
+  status: string;
+  portalLastLoginAt: string | null;
+}
+
+export interface PortalLoginResponse {
+  data: {
+    tokenType: string;
+    accessToken: string;
+    customer: CustomerPortalProfile;
+  };
+}
+
+export interface PortalReceipt {
+  receiptNo: string;
+  receiptDate: string | null;
+  receiptType: string;
+  amount: number;
+  paymentMethod: string;
+  stampDutyApplicable?: boolean;
+  status: string;
+  pdfUrl?: string;
+}
+
+export interface PortalSiteUpdate {
+  contractNo: string;
+  contractTitle: string;
+  logDate: string | null;
+  weather: string;
+  workCompleted: string;
+  reportedProgressPct: number | null;
+  photoUrls: string[];
+}
+
+export interface CustomerPortalDashboard {
+  profile: CustomerPortalProfile;
+  kpis: {
+    activeReservationsCount: number;
+    totalPaid: number;
+    outstandingBalance: number;
+    activeContractsCount: number;
+  };
+  recentReceipts: PortalReceipt[];
+  recentSiteUpdates: PortalSiteUpdate[];
+}
+
+export interface PortalReservation {
+  id: number;
+  reservationCode: string;
+  reservationDate: string | null;
+  status: string;
+  purchaseMode: string;
+  project: {
+    code: string;
+    name: string;
+    location: string | null;
+  } | null;
+  lot: {
+    lotNumber: string;
+    extentPerches: number;
+  } | null;
+  financials: {
+    netSellingPrice: number;
+    totalPaid: number;
+    balanceDue: number;
+  };
+  easyPayment: {
+    loanNumber: string;
+    status: string;
+    monthlyRental: number;
+    tenureMonths: number;
+    outstandingBalance: number;
+    repayments: {
+      instalmentNumber: number;
+      dueDate: string | null;
+      scheduledRental: number;
+      totalPaid: number;
+      paidDate: string | null;
+      status: string;
+    }[];
+  } | null;
+  deedTransfer: {
+    deedNo: string | null;
+    status: string;
+    instructionReceivedDate: string | null;
+    stampPaidDate: string | null;
+    deedDate: string | null;
+    lrRegisteredDate: string | null;
+    handoverDate: string | null;
+  } | null;
+}
+
+export interface PortalContract {
+  id: number;
+  contractNo: string;
+  vertical: string;
+  title: string;
+  siteLocation: string | null;
+  contractValue: number;
+  approvedVariationsTotal: number;
+  totalInvoiced: number;
+  totalCollected: number;
+  progressPct: number;
+  status: string;
+  milestones: {
+    id: number;
+    stageName: string;
+    weightPct: number;
+    netPayable: number;
+    paidAmount: number;
+    invoiceNo: string | null;
+    dueDate: string | null;
+    status: string;
+    invoicePdfUrl: string | null;
+  }[];
+  siteLogs: {
+    logDate: string | null;
+    weather: string;
+    workCompleted: string;
+    reportedProgressPct: number | null;
+    photoUrls: string[];
+  }[];
+  solar: {
+    capacityKw: number;
+    scheme: string;
+    utilityProvider: string;
+    electricityAccountNo: string | null;
+    status: string;
+    gridSyncDate: string | null;
+  } | null;
 }

@@ -10,8 +10,9 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
+import { InteractiveLotGrid } from "@/components/projects/InteractiveLotGrid";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { ApiNotFoundError, getProjectByCode, SITE_URL } from "@/lib/api";
+import { ApiNotFoundError, getProjectByCode, getPublicConfig, SITE_URL } from "@/lib/api";
 import { formatDate, formatLkr, formatPercent } from "@/lib/format";
 
 export const revalidate = 60;
@@ -57,17 +58,6 @@ export async function generateMetadata({
   }
 }
 
-function lotStatusClass(status: string): string {
-  switch (status) {
-    case "Available":
-      return "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
-    case "Reserved":
-      return "border-brand-gold/40 bg-brand-gold/15 text-brand-gold";
-    default:
-      return "border-line bg-canvas-elevated text-ink-muted";
-  }
-}
-
 export default async function ProjectDetailPage({
   params,
 }: ProjectDetailPageProps) {
@@ -82,6 +72,8 @@ export default async function ProjectDetailPage({
     }
     throw error;
   }
+
+  const config = await getPublicConfig();
 
   const governanceTiers = [
     project.governance.assistantManager,
@@ -238,11 +230,11 @@ export default async function ProjectDetailPage({
           </div>
         </section>
 
-        {/* Subdivided Lots Table */}
+        {/* Interactive Subdivided Lot Picker */}
         <section className="mt-8 rounded-2xl border border-line bg-canvas-surface p-6 shadow-card">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <h2 className="font-heading text-lg font-extrabold text-white">
-              Subdivided Lots / Blocks ({project.lots?.length ?? 0} Lots)
+              Interactive Block-Out Lot Picker ({project.lots?.length ?? 0} Lots)
             </h2>
             <p className="text-xs text-ink-muted">
               Avg. Selling Price:{" "}
@@ -252,62 +244,17 @@ export default async function ProjectDetailPage({
             </p>
           </div>
 
-          <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-muted">
-                  <th className="py-3 pr-4">Lot #</th>
-                  <th className="px-4 py-3">Extent (Pcs)</th>
-                  <th className="px-4 py-3">Price / Perch</th>
-                  <th className="px-4 py-3">Total Selling Price</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="py-3 pl-4">Sales Method</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/60">
-                {project.lots && project.lots.length > 0 ? (
-                  project.lots.map((lot) => (
-                    <tr
-                      key={lot.id}
-                      className="transition hover:bg-canvas-elevated/60"
-                    >
-                      <td className="py-3.5 pr-4 font-bold text-white">
-                        {lot.lotNumber}
-                      </td>
-                      <td className="px-4 py-3.5 text-ink-secondary">
-                        {lot.extentPerches.toFixed(2)} Pcs
-                      </td>
-                      <td className="px-4 py-3.5 text-ink-secondary">
-                        {formatLkr(lot.pricePerPerch)}
-                      </td>
-                      <td className="px-4 py-3.5 font-bold text-brand-red">
-                        {formatLkr(lot.totalPrice)}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span
-                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-bold ${lotStatusClass(lot.status)}`}
-                        >
-                          {lot.status}
-                        </span>
-                      </td>
-                      <td className="py-3.5 pl-4 text-ink-secondary">
-                        {lot.salesMethod}
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="py-8 text-center text-sm text-ink-muted"
-                    >
-                      No subdivided lot blocks registered yet.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          {project.lots && project.lots.length > 0 ? (
+            <InteractiveLotGrid
+              lots={project.lots}
+              projectName={project.name}
+              calculators={config.calculators}
+            />
+          ) : (
+            <p className="py-6 text-center text-sm text-ink-muted">
+              No subdivided lot blocks registered yet.
+            </p>
+          )}
         </section>
 
         {/* 4-Tier Governance & Approval Sign-offs */}

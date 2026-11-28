@@ -40,8 +40,11 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        /** @var User $user */
         $user = $request->user();
+
+        if (! $user instanceof User) {
+            return response()->json(['message' => 'Staff access required.'], 403);
+        }
 
         return response()->json([
             'data' => (new UserResource($user->load('roles')))->resolve($request),
