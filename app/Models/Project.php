@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\LandExtentConverter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -22,6 +24,9 @@ class Project extends Model implements HasMedia
         return [
             'date_of_purchase' => 'date',
             'selling_starts_on' => 'date',
+            'introduced_date' => 'date',
+            'drawn_date' => 'date',
+            'attest_date' => 'date',
             'assistant_manager_approved_at' => 'datetime',
             'accounts_manager_approved_at' => 'datetime',
             'branch_manager_approved_at' => 'datetime',
@@ -29,13 +34,19 @@ class Project extends Model implements HasMedia
             'acs' => 'decimal:4',
             'rds' => 'decimal:4',
             'pcs' => 'decimal:4',
+            'extent_acres' => 'integer',
+            'extent_roods' => 'integer',
+            'extent_perches' => 'decimal:2',
             'total_perches' => 'decimal:4',
+            'total_acres' => 'decimal:4',
             'total_reservations_perches' => 'decimal:4',
             'saleable_perches' => 'decimal:4',
             'commercial_perches' => 'decimal:4',
             'residential_perches' => 'decimal:4',
             'negotiated_price_per_perch' => 'decimal:2',
             'total_purchase_price' => 'decimal:2',
+            'perch_cost_price' => 'decimal:2',
+            'total_land_price' => 'decimal:2',
             'total_estimated_cost' => 'decimal:2',
             'cost_per_perch' => 'decimal:2',
             'total_projected_sales' => 'decimal:2',
@@ -50,9 +61,115 @@ class Project extends Model implements HasMedia
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (Project $project): void {
+            if ($project->isDirty(['extent_acres', 'extent_roods', 'extent_perches'])) {
+                $project->acs = (float) ($project->extent_acres ?? 0);
+                $project->rds = (float) ($project->extent_roods ?? 0);
+                $project->pcs = (float) ($project->extent_perches ?? 0);
+            } elseif ($project->isDirty(['acs', 'rds', 'pcs'])) {
+                $project->extent_acres = (int) ($project->acs ?? 0);
+                $project->extent_roods = (int) ($project->rds ?? 0);
+                $project->extent_perches = round((float) ($project->pcs ?? 0), 2);
+            }
+
+            $totalPerches = LandExtentConverter::toPerches($project->acs, $project->rds, $project->pcs);
+            if ($totalPerches > 0 || $project->isDirty(['acs', 'rds', 'pcs', 'extent_acres', 'extent_roods', 'extent_perches'])) {
+                $project->total_perches = $totalPerches;
+                $project->total_acres = LandExtentConverter::toAcres($totalPerches);
+            }
+
+            if ($project->isDirty('total_land_price')) {
+                $project->total_purchase_price = (float) ($project->total_land_price ?? 0);
+            } elseif ($project->isDirty('total_purchase_price')) {
+                $project->total_land_price = (float) ($project->total_purchase_price ?? 0);
+            }
+
+            if ($project->isDirty('perch_cost_price')) {
+                $project->negotiated_price_per_perch = (float) ($project->perch_cost_price ?? 0);
+            } elseif ($project->isDirty('negotiated_price_per_perch')) {
+                $project->perch_cost_price = (float) ($project->negotiated_price_per_perch ?? 0);
+            }
+
+            $landPrice = (float) ($project->total_land_price ?: $project->total_purchase_price);
+            if ($totalPerches > 0 && $landPrice > 0 && (float) $project->perch_cost_price === 0.0) {
+                $computedCostPerPerch = round($landPrice / $totalPerches, 2);
+                $project->perch_cost_price = $computedCostPerPerch;
+                $project->negotiated_price_per_perch = $computedCostPerPerch;
+            }
+
+            foreach ([
+                'total_perches',
+                'total_acres',
+                'total_reservations_perches',
+                'saleable_perches',
+                'commercial_perches',
+                'residential_perches',
+                'negotiated_price_per_perch',
+                'total_purchase_price',
+                'perch_cost_price',
+                'total_land_price',
+                'total_estimated_cost',
+                'cost_per_perch',
+                'total_projected_sales',
+                'avg_selling_price_per_perch',
+                'projected_profit',
+                'avg_profit_per_perch',
+                'roi_on_cost',
+                'roi_on_sales',
+                'monthly_roi_on_cost',
+                'monthly_roi_on_sales',
+                'introducer_commission',
+            ] as $decimalField) {
+                if ($project->{$decimalField} === null) {
+                    $project->{$decimalField} = 0;
+                }
+            }
+        });
+    }
+
+    public function introducer(): BelongsTo
+    {
+        return $this->belongsTo(LandIntroducer::class, 'introducer_id');
+    }
+
+    public function projectLandOwners(): HasMany
+    {
+        return $this->hasMany(ProjectLandOwner::class);
+    }
+
+    public function landOwners(): BelongsToMany
+    {
+        return $this->belongsToMany(LandOwner::class, 'project_land_owners')
+            ->withPivot('ownership_share_pct')
+            ->withTimestamps();
+    }
+
+    public function blockOutPlans(): HasMany
+    {
+        return $this->hasMany(BlockOutPlan::class);
+    }
+
+    /**
+     * Land reserve allocations (Road, Drain, Open Space, etc.) used in feasibility extent deduction.
+     */
     public function reservations(): HasMany
     {
-        return $this->hasMany(ProjectReservation::class);
+        return $this->hasMany(ProjectReservation::class)->whereNull('reservation_code');
+    }
+
+    /**
+     * Customer sales reservations & settlement contracts.
+     */
+    public function salesReservations(): HasMany
+    {
+        return $this->hasMany(ProjectReservation::class)->whereNotNull('reservation_code');
+    }
+
+    public function deedTransfers(): HasMany
+    {
+        return $this->hasMany(DeedTransfer::class);
     }
 
     public function valuableItems(): HasMany

@@ -8,11 +8,6 @@ class LandExtentConverter
      * Convert Acres, Roods, and Perches to Total Perches.
      * 1 Acre = 4 Roods = 160 Perches
      * 1 Rood = 40 Perches
-     *
-     * @param float $acs
-     * @param float $rds
-     * @param float $pcs
-     * @return float
      */
     public static function toPerches(float|int|null $acs, float|int|null $rds, float|int|null $pcs): float
     {
@@ -24,9 +19,21 @@ class LandExtentConverter
     }
 
     /**
+     * Convert Total Perches into Decimal Acres (1 Acre = 160 Perches).
+     */
+    public static function toAcres(float|int|null $totalPerches): float
+    {
+        $perches = (float) ($totalPerches ?? 0);
+        if ($perches <= 0) {
+            return 0.0;
+        }
+
+        return round($perches / 160, 4);
+    }
+
+    /**
      * Convert Total Perches to Acres, Roods, and Perches breakdown.
      *
-     * @param float $totalPerches
      * @return array{acs: int, rds: int, pcs: float, formatted: string}
      */
     public static function fromPerches(float|int|null $totalPerches): array
@@ -43,7 +50,7 @@ class LandExtentConverter
 
         $acs = (int) floor($perches / 160);
         $remAfterAcs = $perches - ($acs * 160);
-        
+
         $rds = (int) floor($remAfterAcs / 40);
         $pcs = round($remAfterAcs - ($rds * 40), 4);
 
