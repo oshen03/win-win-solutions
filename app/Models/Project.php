@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -253,6 +254,36 @@ class Project extends Model implements HasMedia
     public function paymentReceipts(): HasMany
     {
         return $this->hasMany(PaymentReceipt::class);
+    }
+
+    public function dailySiteLogs(): HasMany
+    {
+        return $this->hasMany(DailySiteLog::class)->latest('log_date');
+    }
+
+    public function materialRequisitions(): HasMany
+    {
+        return $this->hasMany(MaterialRequisition::class)->latest('id');
+    }
+
+    public function subcontractorClaims(): HasMany
+    {
+        return $this->hasMany(SubcontractorClaim::class)->latest('id');
+    }
+
+    public function regulatoryApprovals(): MorphMany
+    {
+        return $this->morphMany(RegulatoryApproval::class, 'approvable');
+    }
+
+    public function district(): BelongsTo
+    {
+        return $this->belongsTo(District::class);
+    }
+
+    public function localAuthority(): BelongsTo
+    {
+        return $this->belongsTo(LocalAuthority::class);
     }
 
     public function createdBy(): BelongsTo

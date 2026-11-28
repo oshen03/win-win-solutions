@@ -16,12 +16,21 @@ class BrokerageInspection extends Model
     {
         return [
             'inspection_date' => 'datetime',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+            'offered_price' => 'decimal:2',
+            'next_follow_up_date' => 'date',
         ];
     }
 
     public function property(): BelongsTo
     {
         return $this->belongsTo(BrokerageProperty::class, 'property_id');
+    }
+
+    public function lot(): BelongsTo
+    {
+        return $this->belongsTo(ProjectLot::class, 'lot_id');
     }
 
     public function lead(): BelongsTo

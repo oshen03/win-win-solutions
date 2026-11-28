@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Models\BrokerageCommission;
 use App\Models\ChequeRegister;
+use App\Models\ContractMilestone;
 use App\Models\Customer;
 use App\Models\EasyPaymentSchedule;
 use App\Models\LoanRepaymentEntry;
 use App\Models\PaymentReceipt;
 use App\Models\ProjectReservation;
+use App\Models\ServiceContract;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -35,6 +37,13 @@ class CashierService
 
             $customerId = $data['customer_id'] ?? $reservation?->customer_id;
             $projectId = $data['project_id'] ?? $reservation?->project_id;
+            $milestone = ! empty($data['contract_milestone_id'])
+                ? ContractMilestone::with('serviceContract')->find($data['contract_milestone_id'])
+                : null;
+            $contractId = $data['service_contract_id'] ?? $milestone?->service_contract_id;
+            if (! $customerId && $contractId) {
+                $customerId = ServiceContract::find($contractId)?->customer_id;
+            }
             $customer = $customerId ? Customer::find($customerId) : null;
 
             $threshold = $settings->getFloat('receipt_stamp_threshold', 25000.0);
@@ -48,6 +57,8 @@ class CashierService
                 'project_id' => $projectId,
                 'project_reservation_id' => $reservation?->id,
                 'brokerage_commission_id' => $data['brokerage_commission_id'] ?? null,
+                'service_contract_id' => $contractId,
+                'contract_milestone_id' => $milestone?->id,
                 'branch_id' => $data['branch_id'] ?? null,
                 'payer_name' => $data['payer_name'] ?? ($customer?->full_name ?? $reservation?->customer_name ?? 'Cash Payer'),
                 'payer_nic' => $data['payer_nic'] ?? ($customer?->nic_or_passport ?? $reservation?->customer_nic),
@@ -253,6 +264,33 @@ class CashierService
                     $commission->update(['status' => 'Invoiced']);
                 }
             }
+        } elseif ($receipt->receipt_type === 'Contract_Milestone' && $receipt->contract_milestone_id) {
+            $milestone = ContractMilestone::query()->lockForUpdate()->find($receipt->contract_milestone_id);
+            if ($milestone) {
+                $contract = ServiceContract::query()->lockForUpdate()->find($milestone->service_contract_id);
+                $prevPaid = (float) $milestone->paid_amount;
+                $prevStatus = $milestone->status;
+                $newPaid = round($prevPaid + $amount, 2);
+
+                $snapshot['milestone_id'] = $milestone->id;
+                $snapshot['contract_id'] = $contract?->id;
+                $snapshot['previous_milestone_paid'] = $prevPaid;
+                $snapshot['previous_milestone_status'] = $prevStatus;
+                $snapshot['previous_contract_collected'] = (float) ($contract?->total_collected ?? 0);
+
+                $milestone->paid_amount = $newPaid;
+                $netPayable = (float) $milestone->net_payable;
+                $milestone->status = ($netPayable > 0 && $newPaid >= $netPayable)
+                    ? 'Paid'
+                    : ($newPaid > 0 ? 'Partially_Paid' : $milestone->status);
+                $milestone->save();
+
+                if ($contract) {
+                    $contract->update([
+                        'total_collected' => round((float) $contract->milestones()->sum('paid_amount'), 2),
+                    ]);
+                }
+            }
         }
 
         $receipt->reversal_snapshot_json = $snapshot;
@@ -308,6 +346,27 @@ class CashierService
                     'status' => $snapshot['previous_status'] ?? 'Pending',
                     'paid_at' => $snapshot['previous_paid_at'] ?? null,
                 ]);
+            }
+        }
+
+        if (! empty($snapshot['milestone_id'])) {
+            if ($milestone = ContractMilestone::query()->lockForUpdate()->find($snapshot['milestone_id'])) {
+                $restoredPaid = max(0.0, round((float) $milestone->paid_amount - $amount, 2));
+                $netPayable = (float) $milestone->net_payable;
+                $restoredStatus = $restoredPaid <= 0.01
+                    ? ($milestone->invoice_no ? 'Invoiced' : 'Pending')
+                    : ($restoredPaid >= $netPayable ? 'Paid' : 'Partially_Paid');
+
+                $milestone->update([
+                    'paid_amount' => $restoredPaid,
+                    'status' => $restoredStatus,
+                ]);
+
+                if (! empty($snapshot['contract_id']) && ($contract = ServiceContract::find($snapshot['contract_id']))) {
+                    $contract->update([
+                        'total_collected' => round((float) $contract->milestones()->sum('paid_amount'), 2),
+                    ]);
+                }
             }
         }
     }

@@ -92,6 +92,11 @@ class ExpenseVoucher extends Model
         return $this->belongsTo(Project::class);
     }
 
+    public function serviceContract(): BelongsTo
+    {
+        return $this->belongsTo(ServiceContract::class);
+    }
+
     public function costCategory(): BelongsTo
     {
         return $this->belongsTo(ProjectCostCategory::class, 'cost_category_id');

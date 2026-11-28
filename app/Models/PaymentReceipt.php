@@ -19,6 +19,7 @@ class PaymentReceipt extends Model
         'Reservation_Deposit' => 'Reservation Deposit',
         'Outright_Settlement' => 'Outright Settlement',
         'EP_Rental' => 'Easy Payment Rental',
+        'Contract_Milestone' => 'Construction / Contract Milestone',
         'Brokerage_Commission' => 'Brokerage Commission',
         'Legal_Survey_Fee' => 'Legal & Survey Fee',
         'Other' => 'Other Income',
@@ -116,6 +117,16 @@ class PaymentReceipt extends Model
     public function brokerageCommission(): BelongsTo
     {
         return $this->belongsTo(BrokerageCommission::class, 'brokerage_commission_id');
+    }
+
+    public function serviceContract(): BelongsTo
+    {
+        return $this->belongsTo(ServiceContract::class, 'service_contract_id');
+    }
+
+    public function contractMilestone(): BelongsTo
+    {
+        return $this->belongsTo(ContractMilestone::class, 'contract_milestone_id');
     }
 
     public function branch(): BelongsTo

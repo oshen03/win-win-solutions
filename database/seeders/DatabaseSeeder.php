@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             MasterLookupSeeder::class,
             WinWinDatabaseSeeder::class,
             CostTemplateSeeder::class,
+            BoqRateSeeder::class,
             PropertyAdSeeder::class,
             RebsErpSeeder::class,
         ]);
