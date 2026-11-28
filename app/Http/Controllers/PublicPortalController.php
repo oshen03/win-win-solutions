@@ -6,6 +6,7 @@ use App\Exports\ProjectFeasibilityExport;
 use App\Models\BrokerageLead;
 use App\Models\BrokerageProperty;
 use App\Models\Project;
+use App\Models\PropertyAd;
 use App\Services\ProjectFinancialCalculator;
 use App\Services\ProjectPdfReportService;
 use Illuminate\Http\Request;
@@ -17,6 +18,11 @@ class PublicPortalController extends Controller
      */
     public function index()
     {
+        $propertyAds = PropertyAd::where('is_active', true)
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
         $featuredProperties = BrokerageProperty::where('status', 'Published')
             ->where('is_featured', true)
             ->latest()
@@ -33,6 +39,7 @@ class PublicPortalController extends Controller
         $activeListingsCount = BrokerageProperty::where('status', 'Published')->count();
 
         return view('portal.index', compact(
+            'propertyAds',
             'featuredProperties',
             'activeProjects',
             'totalPerches',

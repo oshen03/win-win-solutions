@@ -77,4 +77,33 @@ class PortalAndAdminTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Sign in');
     }
+
+    public function test_homepage_renders_property_ads_showcase(): void
+    {
+        $response = $this->get('/');
+        $response->assertStatus(200);
+        $response->assertSee('Featured');
+        $response->assertSee('Lands &amp; Houses', false);
+        $response->assertSee('PROPERTY ADS');
+        $response->assertSee('row-cols-lg-4');
+        $response->assertSee('row-cols-sm-2');
+        $response->assertSee('is-square');
+        $response->assertSee('is-portrait');
+        $response->assertSee('propertyAdModal');
+        $response->assertSee('open-ad-modal');
+        $response->assertSee('https://wa.me/', false);
+        $response->assertDontSee('ad-badge-ratio');
+        $response->assertDontSee('/admin');
+    }
+
+    public function test_admin_can_access_property_ads_resource(): void
+    {
+        $user = User::where('email', 'director@winwinsolutions.lk')->first();
+        if (! $user) {
+            $user = User::factory()->create(['email' => 'director@winwinsolutions.lk', 'password' => bcrypt('password')]);
+        }
+        $response = $this->actingAs($user)->get('/admin/property-ads');
+        $response->assertStatus(200);
+        $response->assertSee('Artwork &amp; Property Ads', false);
+    }
 }

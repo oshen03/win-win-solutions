@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             WinWinDatabaseSeeder::class,
+            PropertyAdSeeder::class,
         ]);
     }
 }
