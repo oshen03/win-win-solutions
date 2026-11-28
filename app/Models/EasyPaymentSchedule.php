@@ -53,6 +53,11 @@ class EasyPaymentSchedule extends Model
         return $this->belongsTo(ProjectReservation::class, 'reservation_id');
     }
 
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
+    }
+
     public function repaymentEntries(): HasMany
     {
         return $this->hasMany(LoanRepaymentEntry::class, 'easy_payment_schedule_id')

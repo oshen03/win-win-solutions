@@ -5,10 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class DeedTransfer extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     public const HANDOVER_METHODS = [
         'Hand_Delivery' => 'Hand Delivery',
@@ -33,6 +35,17 @@ class DeedTransfer extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (DeedTransfer $deedTransfer): void {
+            if (empty($deedTransfer->customer_id) && $deedTransfer->reservation_id) {
+                $deedTransfer->customer_id = ProjectReservation::query()
+                    ->whereKey($deedTransfer->reservation_id)
+                    ->value('customer_id');
+            }
+        });
+    }
+
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
@@ -46,6 +59,19 @@ class DeedTransfer extends Model
     public function reservation(): BelongsTo
     {
         return $this->belongsTo(ProjectReservation::class, 'reservation_id');
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 
     public function registeredByStaff(): BelongsTo

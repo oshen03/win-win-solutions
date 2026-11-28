@@ -4,8 +4,10 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\BrokerageLeadResource\Pages;
 use App\Models\BrokerageLead;
+use App\Models\Customer;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -139,6 +141,12 @@ class BrokerageLeadResource extends Resource
                     ->label('Inquiry Date')
                     ->date('d M Y')
                     ->sortable(),
+                Tables\Columns\TextColumn::make('customer.customer_code')
+                    ->label('CRM Customer')
+                    ->badge()
+                    ->color('info')
+                    ->default('Not Converted')
+                    ->toggleable(),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('stage'),
@@ -149,12 +157,90 @@ class BrokerageLeadResource extends Resource
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('convert_to_customer')
+                    ->label('Convert to Customer')
+                    ->icon('heroicon-o-user-plus')
+                    ->color('success')
+                    ->visible(fn (BrokerageLead $record): bool => $record->customer_id === null)
+                    ->form(fn (BrokerageLead $record): array => static::getConvertToCustomerForm($record))
+                    ->action(fn (BrokerageLead $record, array $data) => static::convertLeadToCustomer($record, $data)),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Build the modal form used when converting a brokerage lead into a CRM customer.
+     */
+    public static function getConvertToCustomerForm(BrokerageLead $record): array
+    {
+        return [
+            Forms\Components\TextInput::make('full_name')
+                ->label('Full Name')
+                ->required()
+                ->default($record->customer_name)
+                ->maxLength(255),
+            Forms\Components\TextInput::make('nic_or_passport')
+                ->label('NIC / Passport Number')
+                ->required()
+                ->maxLength(40),
+            Forms\Components\TextInput::make('phone_primary')
+                ->label('Primary Phone')
+                ->required()
+                ->default($record->customer_phone)
+                ->maxLength(40),
+            Forms\Components\TextInput::make('email')
+                ->label('Email')
+                ->email()
+                ->default($record->customer_email)
+                ->maxLength(255),
+            Forms\Components\Textarea::make('permanent_address')
+                ->label('Permanent Address')
+                ->rows(2)
+                ->required()
+                ->default('Address pending KYC update'),
+        ];
+    }
+
+    /**
+     * Create or match an existing CRM Customer and link it to the given brokerage lead.
+     */
+    public static function convertLeadToCustomer(BrokerageLead $record, array $data): Customer
+    {
+        $customer = Customer::query()
+            ->where('nic_or_passport', $data['nic_or_passport'])
+            ->orWhere('phone_primary', $data['phone_primary'])
+            ->first();
+
+        if (! $customer) {
+            $customer = Customer::create([
+                'full_name' => $data['full_name'],
+                'nic_or_passport' => $data['nic_or_passport'],
+                'phone_primary' => $data['phone_primary'],
+                'email' => $data['email'] ?? null,
+                'permanent_address' => $data['permanent_address'],
+                'lead_source' => 'Website',
+                'status' => 'Prospect',
+                'assigned_officer_id' => $record->assigned_to_user_id,
+            ]);
+        }
+
+        $record->customer_id = $customer->id;
+        if ($record->stage === 'New') {
+            $record->stage = 'Inspection Scheduled';
+        }
+        $record->save();
+
+        Notification::make()
+            ->title('Lead converted to CRM Customer')
+            ->body("Linked to {$customer->customer_code} ({$customer->full_name}).")
+            ->success()
+            ->send();
+
+        return $customer;
     }
 
     public static function getRelations(): array

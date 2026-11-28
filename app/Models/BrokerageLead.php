@@ -28,6 +28,11 @@ class BrokerageLead extends Model
         return $this->belongsTo(BrokerageProperty::class, 'property_id');
     }
 
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
+    }
+
     public function assignedTo(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to_user_id');

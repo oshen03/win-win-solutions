@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\BrokerageCommissionResource\Pages;
 use App\Models\BrokerageCommission;
+use App\Services\SystemSettingsService;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -58,7 +59,7 @@ class BrokerageCommissionResource extends Resource
                             ->label('Agreed Commission %')
                             ->numeric()
                             ->suffix('%')
-                            ->default(3.00)
+                            ->default(fn (): float => app(SystemSettingsService::class)->getFloat('default_brokerage_fee_pct', 3.0))
                             ->required()
                             ->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateCommission($get, $set)),
@@ -169,14 +170,15 @@ class BrokerageCommissionResource extends Resource
 
     protected static function recalculateCommission(Get $get, Set $set): void
     {
+        $settings = app(SystemSettingsService::class);
         $val = (float) $get('deal_value');
-        $rate = (float) ($get('commission_rate_pct') ?: 3.0);
+        $rate = (float) ($get('commission_rate_pct') ?: $settings->getFloat('default_brokerage_fee_pct', 3.0));
         $totalComm = round($val * ($rate / 100), 2);
         $set('commission_amount', $totalComm);
 
-        // Standard 60% company, 40% agent split
-        $companyShare = round($totalComm * 0.60, 2);
-        $agentShare = round($totalComm * 0.40, 2);
+        $companyPct = $settings->getFloat('commission_split_company_pct', 50.0);
+        $companyShare = round($totalComm * ($companyPct / 100), 2);
+        $agentShare = round($totalComm - $companyShare, 2);
         $set('company_share', $companyShare);
         $set('agent_share', $agentShare);
     }

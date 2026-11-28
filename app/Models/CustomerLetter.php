@@ -43,6 +43,14 @@ class CustomerLetter extends Model
                 $letter->generated_at = now();
             }
         });
+
+        static::saving(function (CustomerLetter $letter): void {
+            if (empty($letter->customer_id) && $letter->reservation_id) {
+                $letter->customer_id = ProjectReservation::query()
+                    ->whereKey($letter->reservation_id)
+                    ->value('customer_id');
+            }
+        });
     }
 
     public static function generateReferenceNo(?string $letterType = null): string
@@ -76,7 +84,7 @@ class CustomerLetter extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'customer_id');
+        return $this->belongsTo(Customer::class, 'customer_id');
     }
 
     public function issuedBy(): BelongsTo

@@ -120,13 +120,15 @@ class ProjectFinancialCalculator
         $feasibility->monthly_roi_on_sales = $project->monthly_roi_on_sales;
 
         // Easy Payment distribution if EP percentage > 0
-        $epPct = (float) ($feasibility->ep_pct > 0 ? $feasibility->ep_pct : 25.0); // default 25% mix if EP enabled
+        $settings = app(SystemSettingsService::class);
+        $epPct = (float) ($feasibility->ep_pct > 0 ? $feasibility->ep_pct : 25.0);
         $epSales = round($project->total_projected_sales * ($epPct / 100), 2);
-        $dpPct = 30.0; // 30% down payment
+        $dpPct = $settings->getFloat('default_down_payment_pct', 30.0);
+        $annualInterestPct = $settings->getFloat('ep_default_annual_interest_pct', 18.0);
         $epDownPayment = round($epSales * ($dpPct / 100), 2);
         $epPrincipal = round($epSales - $epDownPayment, 2);
 
-        $epScheduleCalc = EasyPaymentCalculator::amortize($epSales, $dpPct, 60, 18.0);
+        $epScheduleCalc = EasyPaymentCalculator::amortize($epSales, $dpPct, 60, $annualInterestPct);
 
         $feasibility->ep_sales_amount = $epSales;
         $feasibility->ep_down_payment_amount = $epDownPayment;

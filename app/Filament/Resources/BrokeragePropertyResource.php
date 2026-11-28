@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\BrokeragePropertyResource\Pages;
 use App\Models\BrokerageProperty;
 use App\Services\LandExtentConverter;
+use App\Services\SystemSettingsService;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -278,8 +279,8 @@ class BrokeragePropertyResource extends Resource
                                             ->label('WinWin Agreed Commission %')
                                             ->numeric()
                                             ->suffix('%')
-                                            ->default(3.00)
-                                            ->helperText('Standard Win Win Brokering Rate: 3%'),
+                                            ->default(fn (): float => app(SystemSettingsService::class)->getFloat('default_brokerage_fee_pct', 3.0))
+                                            ->helperText('Defaults from System Settings -> Brokerage & Commissions'),
                                         Forms\Components\TextInput::make('agreed_commission_fixed')
                                             ->label('Fixed Commission Agreement (Rs.)')
                                             ->numeric()

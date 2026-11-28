@@ -36,10 +36,14 @@ class EasyPaymentCalculator
      */
     public static function amortize(
         float $totalAmount,
-        float $downPaymentPct = 30.0,
+        ?float $downPaymentPct = null,
         int $tenureMonths = 60,
-        float $interestRatePct = 18.0
+        ?float $interestRatePct = null
     ): array {
+        $settings = app(SystemSettingsService::class);
+        $downPaymentPct = $downPaymentPct ?? $settings->getFloat('default_down_payment_pct', 30.0);
+        $interestRatePct = $interestRatePct ?? $settings->getFloat('ep_default_annual_interest_pct', 18.0);
+
         $downPaymentAmount = round($totalAmount * ($downPaymentPct / 100), 2);
         $principalAmount = round($totalAmount - $downPaymentAmount, 2);
 
@@ -95,7 +99,7 @@ class EasyPaymentCalculator
     public static function initializeLoanAccountForReservation(
         ProjectReservation $reservation,
         int $tenureMonths = 60,
-        float $interestRatePct = 18.0,
+        ?float $interestRatePct = null,
         ?Carbon $startDate = null
     ): EasyPaymentSchedule {
         $existing = EasyPaymentSchedule::where('reservation_id', $reservation->id)->first();
@@ -103,10 +107,13 @@ class EasyPaymentCalculator
             return $existing;
         }
 
+        $settings = app(SystemSettingsService::class);
+        $interestRatePct = $interestRatePct ?? $settings->getFloat('ep_default_annual_interest_pct', 18.0);
+
         $totalAmount = (float) ($reservation->net_selling_price > 0
             ? $reservation->net_selling_price
             : $reservation->gross_selling_price);
-        $downPaymentPct = (float) ($reservation->down_payment_pct ?: 30.0);
+        $downPaymentPct = (float) ($reservation->down_payment_pct ?: $settings->getFloat('default_down_payment_pct', 30.0));
 
         $amortized = self::amortize($totalAmount, $downPaymentPct, $tenureMonths, $interestRatePct);
         $start = $startDate ?? ($reservation->reservation_date ? Carbon::parse($reservation->reservation_date) : now());
@@ -117,6 +124,7 @@ class EasyPaymentCalculator
             'project_id' => $reservation->project_id,
             'lot_id' => $reservation->lot_id,
             'reservation_id' => $reservation->id,
+            'customer_id' => $reservation->customer_id,
             'plan_name' => "Easy Payment ({$tenureMonths} Months)",
             'down_payment_pct' => $downPaymentPct,
             'tenure_months' => $tenureMonths,
@@ -127,7 +135,7 @@ class EasyPaymentCalculator
             'total_interest' => $amortized['total_interest'],
             'monthly_rental' => $amortized['monthly_rental'],
             'start_date' => $start->toDateString(),
-            'delay_interest_rate_pct' => 2.00,
+            'delay_interest_rate_pct' => $settings->getFloat('ep_delay_interest_monthly_pct', 2.0),
             'status' => 'Active',
             'year_1_principal' => $amortized['yearly'][1]['principal'],
             'year_1_interest' => $amortized['yearly'][1]['interest'],
@@ -248,7 +256,7 @@ class EasyPaymentCalculator
 
         return DB::transaction(function () use ($schedule, $amountPaid, $paymentDate, $receiptNo, $cashierId, $remarks): array {
             $remainingCash = round(max(0.0, $amountPaid), 2);
-            $penaltyRate = (float) ($schedule->delay_interest_rate_pct ?: 2.0);
+            $penaltyRate = (float) ($schedule->delay_interest_rate_pct ?: app(SystemSettingsService::class)->getFloat('ep_delay_interest_monthly_pct', 2.0));
 
             $summary = [
                 'total_paid' => $remainingCash,

@@ -4,16 +4,19 @@ namespace App\Models;
 
 use App\Services\EasyPaymentCalculator;
 use App\Services\ReservationPricingCalculator;
+use App\Services\SystemSettingsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class ProjectReservation extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     public const PURCHASE_MODES = [
         'Outright' => 'Outright Settlement',
@@ -52,17 +55,28 @@ class ProjectReservation extends Model
         ];
     }
 
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
+
     protected static function booted(): void
     {
         static::saving(function (ProjectReservation $reservation): void {
             $isSalesContract = ! empty($reservation->lot_id)
                 || ! empty($reservation->reservation_code)
+                || ! empty($reservation->customer_id)
                 || ! empty($reservation->customer_name)
                 || ! empty($reservation->purchase_mode);
 
             if (! $isSalesContract) {
                 return;
             }
+
+            $settings = app(SystemSettingsService::class);
 
             if (empty($reservation->reservation_type)) {
                 $reservation->reservation_type = 'Sales';
@@ -76,22 +90,35 @@ class ProjectReservation extends Model
                 $reservation->reservation_date = now()->toDateString();
             }
 
+            if ($reservation->la_tax_pct === null) {
+                $reservation->la_tax_pct = $settings->getFloat('local_authority_tax_pct', 1.0);
+            }
+
+            if ($reservation->vat_pct === null) {
+                $reservation->vat_pct = $settings->getFloat('vat_rate_pct', 18.0);
+            }
+
+            if ($reservation->down_payment_pct === null) {
+                $reservation->down_payment_pct = $settings->getFloat('default_down_payment_pct', 30.0);
+            }
+
             // Recompute taxes, gross/net selling price, and minimum down payment when pricing data is present
             if ((float) $reservation->land_extent > 0 || (float) $reservation->perch_price > 0) {
                 $calc = ReservationPricingCalculator::calculate(
                     $reservation->land_extent,
                     $reservation->perch_price,
-                    $reservation->la_tax_pct ?? 0,
-                    $reservation->vat_pct ?? 15,
+                    $reservation->la_tax_pct,
+                    $reservation->vat_pct,
                     $reservation->other_tax ?? 0,
                     $reservation->discount_amount ?? 0,
-                    $reservation->down_payment_pct ?? 30
+                    $reservation->down_payment_pct
                 );
 
                 $reservation->gross_selling_price = $calc['gross_selling_price'];
                 $reservation->net_selling_price = $calc['net_selling_price'];
                 $reservation->minimum_down_payment = $calc['minimum_down_payment'];
             }
+
             foreach ([
                 'extent_pcs',
                 'land_extent',
@@ -118,7 +145,6 @@ class ProjectReservation extends Model
                 return;
             }
 
-            // Sync Lot status when linked to a subdivided lot
             if ($reservation->lot_id && $lot = $reservation->lot) {
                 if ($reservation->status === 'Settled') {
                     $lot->status = 'Sold';
@@ -144,7 +170,6 @@ class ProjectReservation extends Model
                 $lot->saveQuietly();
             }
 
-            // Initialize EP loan schedule automatically for active Easy Payment contracts
             if (
                 $reservation->purchase_mode === 'Easy_Payment'
                 && in_array($reservation->status, ['Confirmed', 'Settled'], true)
@@ -152,25 +177,6 @@ class ProjectReservation extends Model
                 && ! EasyPaymentSchedule::where('reservation_id', $reservation->id)->exists()
             ) {
                 EasyPaymentCalculator::initializeLoanAccountForReservation($reservation);
-            }
-            foreach ([
-                'extent_pcs',
-                'land_extent',
-                'perch_price',
-                'la_tax_pct',
-                'vat_pct',
-                'other_tax',
-                'gross_selling_price',
-                'discount_amount',
-                'net_selling_price',
-                'down_payment_pct',
-                'non_refundable_deposit',
-                'minimum_down_payment',
-                'down_payment_paid',
-            ] as $decimalField) {
-                if ($reservation->{$decimalField} === null) {
-                    $reservation->{$decimalField} = 0;
-                }
             }
         });
     }
@@ -185,6 +191,12 @@ class ProjectReservation extends Model
                 if (strlen($letters) >= 3) {
                     $prefix = substr($letters, 0, 3);
                 }
+            }
+        } else {
+            $configuredPrefix = (string) app(SystemSettingsService::class)->get('prefix_reservation', 'RES-');
+            $cleanConfigured = strtoupper(preg_replace('/[^A-Za-z]/', '', $configuredPrefix));
+            if ($cleanConfigured !== '') {
+                $prefix = $cleanConfigured;
             }
         }
 
@@ -215,6 +227,11 @@ class ProjectReservation extends Model
     public function lot(): BelongsTo
     {
         return $this->belongsTo(ProjectLot::class, 'lot_id');
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
     }
 
     public function salesOfficer(): BelongsTo

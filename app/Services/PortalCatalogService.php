@@ -7,6 +7,10 @@ use InvalidArgumentException;
 
 class PortalCatalogService
 {
+    public function __construct(
+        private readonly SystemSettingsService $settings
+    ) {}
+
     /**
      * Core corporate service offerings rendered on the portal and /api/v1/services.
      *
@@ -14,6 +18,11 @@ class PortalCatalogService
      */
     public function getServices(): array
     {
+        $configured = $this->settings->getArray('services_catalog_json', []);
+        if ($configured !== []) {
+            return array_values($configured);
+        }
+
         return [
             [
                 'id' => 1,
@@ -132,22 +141,33 @@ class PortalCatalogService
     }
 
     /**
-     * Verified corporate identity and contact metadata.
+     * Verified corporate identity and contact metadata powered by SystemSettingsService.
      *
      * @return array<string, mixed>
      */
     public function getCompanyProfile(): array
     {
+        $legalName = (string) $this->settings->get('company_legal_name', 'Win Win Solutions (Pvt) Ltd');
+        $regNo = (string) $this->settings->get('company_reg_no', 'PV 00357665');
+        $address = (string) $this->settings->get('company_address', 'NO 08, Jubilee Shopping Mall, Kandy Road, Kegalle');
+        $hotline = (string) $this->settings->get('company_hotline', '+94 74 258 6690');
+        $whatsapp = preg_replace('/[^0-9]/', '', (string) $this->settings->get('company_whatsapp', '94742586690'));
+        $email = (string) $this->settings->get('company_email', 'info@winwinsolutions.lk');
+        $tagline = (string) $this->settings->get('hero_subheadline', "Sri Lanka's Trusted Real Estate & Construction Partner");
+        $officeHours = (string) $this->settings->get('office_hours', 'Mon – Sat: 8:30 AM – 5:30 PM');
+
         return [
             'name' => 'Win Win Solutions',
-            'legalName' => 'Win Win Solutions (Pvt) Ltd',
-            'registrationNumber' => 'PV 00357665',
-            'tagline' => "Sri Lanka's Trusted Real Estate & Construction Partner",
+            'legalName' => $legalName,
+            'registrationNumber' => $regNo,
+            'tagline' => $tagline,
+            'heroHeadline' => (string) $this->settings->get('hero_headline', 'Premium Land Sales, Brokering & Construction'),
+            'officeHours' => $officeHours,
             'logoUrl' => MediaUrl::absolute('img/win win solutions.png'),
             'logoWhiteBgUrl' => MediaUrl::absolute('img/win win solutions-white-bg.jpg'),
             'officeEntranceImageUrl' => MediaUrl::absolute('img/entrance.jpeg'),
             'address' => [
-                'street' => 'NO 08, Jubilee Shopping Mall, Kandy Road',
+                'street' => $address,
                 'city' => 'Kegalle',
                 'region' => 'Sabaragamuwa Province',
                 'postalCode' => '71000',
@@ -160,11 +180,11 @@ class PortalCatalogService
                 'Colombo Office',
             ],
             'contact' => [
-                'phone' => '+94 74 258 6690',
-                'phoneRaw' => '+94742586690',
+                'phone' => $hotline,
+                'phoneRaw' => '+' . ltrim(preg_replace('/[^0-9]/', '', $hotline) ?: '94742586690', '+'),
                 'landline' => '081 5655564',
-                'whatsappUrl' => 'https://wa.me/94742586690',
-                'email' => 'info@winwinsolutions.lk',
+                'whatsappUrl' => 'https://wa.me/' . ($whatsapp ?: '94742586690'),
+                'email' => $email,
             ],
             'socials' => [
                 'facebook' => 'https://web.facebook.com/winwinsolutions.lk',
@@ -183,12 +203,21 @@ class PortalCatalogService
     {
         $frontendBase = rtrim((string) env('FRONTEND_URL', 'https://winwinsolutions.lk'), '/');
         $defaultOgImage = MediaUrl::absolute('img/win win solutions-white-bg.jpg');
+        $homeTitle = (string) $this->settings->get(
+            'site_meta_title',
+            'Win Win Solutions | Real Estate, Land Sales & Construction in Sri Lanka'
+        );
+        $homeDescription = (string) $this->settings->get(
+            'site_meta_description',
+            'Win Win Solutions offers premium land sales, property brokering, real estate, house construction, architecture, and engineering services in Kegalle, Sri Lanka. Contact our trusted experts today.'
+        );
+        $hotline = (string) $this->settings->get('company_hotline', '+94742586690');
 
         $pages = [
             'home' => [
                 'page' => 'home',
-                'title' => 'Win Win Solutions | Real Estate, Land Sales & Construction in Sri Lanka',
-                'description' => 'Win Win Solutions offers premium land sales, property brokering, real estate, house construction, architecture, and engineering services in Kegalle, Sri Lanka. Contact our trusted experts today.',
+                'title' => $homeTitle,
+                'description' => $homeDescription,
                 'keywords' => [
                     'land sale Kegalle',
                     'real estate Sabaragamuwa',
@@ -205,8 +234,8 @@ class PortalCatalogService
                 'openGraph' => [
                     'type' => 'website',
                     'siteName' => 'Win Win Solutions',
-                    'title' => 'Win Win Solutions | Land Sales & Construction in Sri Lanka',
-                    'description' => 'Discover prime real estate, bare lands for sale, and expert construction services in Sri Lanka with Win Win Solutions.',
+                    'title' => $homeTitle,
+                    'description' => $homeDescription,
                     'imageUrl' => $defaultOgImage,
                 ],
                 'structuredData' => [
@@ -218,14 +247,14 @@ class PortalCatalogService
                         'description' => "Sri Lanka's trusted partner for land sales, real estate, and property development.",
                         'address' => [
                             '@type' => 'PostalAddress',
-                            'streetAddress' => 'NO 08, Jubilee Shopping Mall, Kandy Road',
+                            'streetAddress' => (string) $this->settings->get('company_address', 'NO 08, Jubilee Shopping Mall, Kandy Road, Kegalle'),
                             'addressLocality' => 'Kegalle',
                             'addressRegion' => 'Sabaragamuwa Province',
                             'postalCode' => '71000',
                             'addressCountry' => 'LK',
                         ],
                         'areaServed' => 'Sri Lanka',
-                        'telephone' => '+94742586690',
+                        'telephone' => $hotline,
                         'url' => 'https://winwinsolutions.lk',
                         'priceRange' => '$$',
                     ],
@@ -237,14 +266,14 @@ class PortalCatalogService
                         'description' => 'Expert residential construction, architecture, and engineering services in Sri Lanka.',
                         'address' => [
                             '@type' => 'PostalAddress',
-                            'streetAddress' => 'NO 08, Jubilee Shopping Mall, Kandy Road',
+                            'streetAddress' => (string) $this->settings->get('company_address', 'NO 08, Jubilee Shopping Mall, Kandy Road, Kegalle'),
                             'addressLocality' => 'Kegalle',
                             'addressRegion' => 'Sabaragamuwa Province',
                             'postalCode' => '71000',
                             'addressCountry' => 'LK',
                         ],
                         'areaServed' => 'Sri Lanka',
-                        'telephone' => '+94742586690',
+                        'telephone' => $hotline,
                         'url' => 'https://winwinsolutions.lk',
                         'priceRange' => '$$',
                         'knowsAbout' => [

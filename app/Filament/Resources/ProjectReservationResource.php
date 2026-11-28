@@ -3,10 +3,12 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProjectReservationResource\Pages;
+use App\Models\Customer;
 use App\Models\ProjectLot;
 use App\Models\ProjectReservation;
 use App\Services\EasyPaymentCalculator;
 use App\Services\ReservationPricingCalculator;
+use App\Services\SystemSettingsService;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -145,6 +147,46 @@ class ProjectReservationResource extends Resource
                                 Forms\Components\Section::make('Customer Details')
                                     ->columns(2)
                                     ->schema([
+                                        Forms\Components\Select::make('customer_id')
+                                            ->label('Select Registered Customer (Optional)')
+                                            ->relationship('customer', 'full_name')
+                                            ->getOptionLabelFromRecordUsing(fn (Customer $record): string => "{$record->customer_code} — {$record->full_name} ({$record->nic_or_passport})")
+                                            ->searchable(['customer_code', 'full_name', 'nic_or_passport', 'phone_primary'])
+                                            ->preload()
+                                            ->live()
+                                            ->afterStateUpdated(function (Set $set, $state): void {
+                                                if ($state && $customer = Customer::find($state)) {
+                                                    $set('customer_name', $customer->full_name);
+                                                    $set('customer_nic', $customer->nic_or_passport);
+                                                    $set('customer_phone', $customer->phone_primary);
+                                                    $set('customer_email', $customer->email);
+                                                    $set('customer_address', $customer->permanent_address);
+                                                }
+                                            })
+                                            ->createOptionForm([
+                                                Forms\Components\Select::make('title')
+                                                    ->options(Customer::TITLES)
+                                                    ->default('Mr')
+                                                    ->required(),
+                                                Forms\Components\TextInput::make('full_name')
+                                                    ->label('Full Name')
+                                                    ->required(),
+                                                Forms\Components\TextInput::make('nic_or_passport')
+                                                    ->label('NIC / Passport')
+                                                    ->required()
+                                                    ->unique('customers', 'nic_or_passport'),
+                                                Forms\Components\TextInput::make('phone_primary')
+                                                    ->label('Primary Phone')
+                                                    ->tel()
+                                                    ->required(),
+                                                Forms\Components\TextInput::make('email')
+                                                    ->email(),
+                                                Forms\Components\Textarea::make('permanent_address')
+                                                    ->label('Permanent Address')
+                                                    ->required()
+                                                    ->rows(2),
+                                            ])
+                                            ->columnSpanFull(),
                                         Forms\Components\TextInput::make('customer_name')
                                             ->label('Customer Full Name')
                                             ->required(),
@@ -185,14 +227,14 @@ class ProjectReservationResource extends Resource
                                             ->label('LA Tax (%)')
                                             ->numeric()
                                             ->suffix('%')
-                                            ->default(0)
+                                            ->default(fn (): float => app(SystemSettingsService::class)->getFloat('local_authority_tax_pct', 1.0))
                                             ->live(onBlur: true)
                                             ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculatePricing($get, $set)),
                                         Forms\Components\TextInput::make('vat_pct')
                                             ->label('VAT (%)')
                                             ->numeric()
                                             ->suffix('%')
-                                            ->default(15.00)
+                                            ->default(fn (): float => app(SystemSettingsService::class)->getFloat('vat_rate_pct', 18.0))
                                             ->live(onBlur: true)
                                             ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculatePricing($get, $set)),
                                         Forms\Components\TextInput::make('other_tax')
@@ -255,7 +297,7 @@ class ProjectReservationResource extends Resource
                                             ->label('Down Payment Level (%)')
                                             ->numeric()
                                             ->suffix('%')
-                                            ->default(30)
+                                            ->default(fn (): float => app(SystemSettingsService::class)->getFloat('default_down_payment_pct', 30.0))
                                             ->required()
                                             ->live(onBlur: true)
                                             ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculatePricing($get, $set)),
@@ -263,7 +305,7 @@ class ProjectReservationResource extends Resource
                                             ->label('Non-Refundable Advance Fee (Rs.)')
                                             ->numeric()
                                             ->prefix('Rs.')
-                                            ->default(50000),
+                                            ->default(fn (): float => app(SystemSettingsService::class)->getFloat('default_non_refundable_deposit', 25000.0)),
                                         Forms\Components\TextInput::make('minimum_down_payment')
                                             ->label('Minimum Down Payment (Rs.)')
                                             ->numeric()
