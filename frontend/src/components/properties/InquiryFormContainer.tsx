@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ApiError,
+  ApiRateLimitError,
+  ApiValidationError,
+  submitInquiry,
+} from "@/lib/api";
+import {
+  InquiryFormPresenter,
+  type InquiryFormValues,
+} from "./InquiryFormPresenter";
+
+interface InquiryFormContainerProps {
+  propertyId: number;
+  defaultBudget?: number | null;
+  whatsappUrl: string;
+}
+
+export function InquiryFormContainer({
+  propertyId,
+  defaultBudget,
+  whatsappUrl,
+}: InquiryFormContainerProps) {
+  const [values, setValues] = useState<InquiryFormValues>({
+    customerName: "",
+    customerPhone: "",
+    customerEmail: "",
+    budget: defaultBudget ? String(Math.round(defaultBudget)) : "",
+    notes: "",
+  });
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleChange = (field: keyof InquiryFormValues, value: string) => {
+    setValues((prev) => ({ ...prev, [field]: value }));
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
+
+  const validateClientSide = (): Record<string, string[]> => {
+    const errors: Record<string, string[]> = {};
+    if (values.customerName.trim().length < 2) {
+      errors.customerName = ["Please enter your full name (at least 2 characters)."];
+    }
+    if (values.customerPhone.trim().length < 7) {
+      errors.customerPhone = ["Please enter a valid contact phone number."];
+    }
+    if (
+      values.customerEmail.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.customerEmail.trim())
+    ) {
+      errors.customerEmail = ["Please enter a valid email address."];
+    }
+    if (values.budget.trim() && Number.isNaN(Number(values.budget))) {
+      errors.budget = ["Budget must be a valid numeric value in LKR."];
+    }
+    return errors;
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setGeneralError(null);
+    setSuccessMessage(null);
+
+    const clientErrors = validateClientSide();
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
+      return;
+    }
+
+    setIsSubmitting(true);
+    setFieldErrors({});
+
+    try {
+      const response = await submitInquiry({
+        customerName: values.customerName.trim(),
+        customerPhone: values.customerPhone.trim(),
+        customerEmail: values.customerEmail.trim() || undefined,
+        propertyId,
+        budget: values.budget.trim() ? Number(values.budget) : undefined,
+        notes: values.notes.trim() || undefined,
+      });
+
+      setSuccessMessage(response.message);
+      setValues({
+        customerName: "",
+        customerPhone: "",
+        customerEmail: "",
+        budget: defaultBudget ? String(Math.round(defaultBudget)) : "",
+        notes: "",
+      });
+    } catch (error) {
+      if (error instanceof ApiValidationError) {
+        setFieldErrors(error.errors);
+        setGeneralError(error.message);
+      } else if (error instanceof ApiRateLimitError) {
+        setGeneralError(error.message);
+      } else if (error instanceof ApiError) {
+        setGeneralError(error.message);
+      } else {
+        setGeneralError(
+          "Unable to reach our inquiry server right now. Please try WhatsApp or call us directly.",
+        );
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <InquiryFormPresenter
+      values={values}
+      fieldErrors={fieldErrors}
+      generalError={generalError}
+      successMessage={successMessage}
+      isSubmitting={isSubmitting}
+      whatsappUrl={whatsappUrl}
+      onChange={handleChange}
+      onSubmit={handleSubmit}
+      onDismissSuccess={() => setSuccessMessage(null)}
+    />
+  );
+}

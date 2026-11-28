@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #06080f;
+    color: #f0f4f8;
+  }
+
+  body {
+    @apply bg-canvas text-ink-primary font-sans antialiased overflow-x-hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading tracking-tight;
+  }
+}
+
+@layer components {
+  .gradient-text {
+    background: linear-gradient(135deg, #e53935 0%, #ffb300 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .glass-card {
+    @apply bg-canvas-surface/90 border border-line rounded-2xl shadow-card backdrop-blur-md;
+  }
+
+  .btn-crimson {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-br from-brand-red to-brand-redDeep px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:from-[#f44336] hover:to-brand-redDark hover:shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+  }
+
+  .btn-outline-crimson {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-brand-red/70 bg-transparent px-5 py-2.5 text-sm font-semibold text-brand-red transition-all duration-200 hover:bg-brand-red hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red;
+  }
+
+  .btn-ghost-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-canvas-elevated/60 px-5 py-2.5 text-sm font-semibold text-ink-secondary transition-all duration-200 hover:border-brand-red/50 hover:text-white;
+  }
+
+  .section-eyebrow {
+    @apply inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.2em] text-brand-red;
+  }
+
+  .section-eyebrow::before {
+    content: "";
+    @apply h-0.5 w-5 rounded-full bg-brand-red;
+  }
+}
+
+.hero-grid-pattern {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, black, transparent);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, black, transparent);
+}
