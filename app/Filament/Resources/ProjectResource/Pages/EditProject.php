@@ -30,7 +30,7 @@ class EditProject extends EditRecord
                         ->send();
                 }),
             Actions\Action::make('feasibility')
-                ->label('5-Tab Feasibility & Variance')
+                ->label('Feasibility')
                 ->icon('heroicon-o-chart-bar')
                 ->url(fn (): string => ProjectResource::getUrl('feasibility', ['record' => $this->record])),
             Actions\Action::make('export_excel')

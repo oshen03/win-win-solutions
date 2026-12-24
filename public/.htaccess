@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Allow ACME / SSL domain validation paths without hitting Laravel routing
+    RewriteRule ^\.well-known/ - [L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

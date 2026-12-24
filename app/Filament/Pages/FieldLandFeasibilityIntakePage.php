@@ -3,10 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Actions\FieldIntake\SubmitLandFeasibilityIntakeAction;
-use App\Filament\Clusters\FieldIntake;
 use App\Models\Branch;
 use App\Models\District;
 use App\Models\LocalAuthority;
+use App\Support\RoleAccess;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -18,19 +18,24 @@ class FieldLandFeasibilityIntakePage extends Page implements HasForms
 {
     use InteractsWithForms;
 
-    protected static ?string $cluster = FieldIntake::class;
+    protected static ?string $navigationGroup = 'Projects';
 
-    protected static ?string $slug = 'land-feasibility-intake';
+    protected static ?string $slug = 'land-leads';
 
     protected static ?string $navigationIcon = 'heroicon-o-squares-plus';
 
-    protected static ?string $navigationLabel = '3. Land Acquisition Intake';
+    protected static ?string $navigationLabel = 'Land Leads';
 
-    protected static ?string $title = 'Proposed Land Acquisition & Feasibility Intake';
+    protected static ?string $title = 'New Land Lead';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 2;
 
     protected static string $view = 'filament.pages.field-intake-form';
+
+    public static function canAccess(): bool
+    {
+        return RoleAccess::hasAny(auth()->user(), RoleAccess::PROJECTS);
+    }
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];

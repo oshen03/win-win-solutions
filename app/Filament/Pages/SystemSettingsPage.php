@@ -377,13 +377,36 @@ class SystemSettingsPage extends Page implements HasForms
                                         Forms\Components\Toggle::make('notify_on_ep_reminder')->label('EP Instalment Reminders'),
                                         Forms\Components\Toggle::make('notify_on_milestone_invoice')->label('Milestone Invoices'),
                                     ]),
-                                Forms\Components\Section::make('Editable SMS Templates')
+                                    Forms\Components\Section::make('Editable SMS Templates')
                                     ->columns(2)
                                     ->schema([
                                         Forms\Components\Textarea::make('sms_template_receipt_posted')->rows(2),
                                         Forms\Components\Textarea::make('sms_template_cheque_bounced')->rows(2),
                                         Forms\Components\Textarea::make('sms_template_ep_reminder')->rows(2),
                                         Forms\Components\Textarea::make('sms_template_milestone_invoice')->rows(2),
+                                    ]),
+                            ]),
+
+                        // TAB 7: HR, Leave & Sri Lanka EPF/ETF
+                        Forms\Components\Tabs\Tab::make('7. HR & Payroll (EPF/ETF)')
+                            ->icon('heroicon-o-users')
+                            ->schema([
+                                Forms\Components\Section::make('Sri Lanka Statutory EPF / ETF Rates')
+                                    ->columns(3)
+                                    ->schema([
+                                        Forms\Components\TextInput::make('epf_employee_pct')->label('Employee EPF (%)')->numeric()->suffix('%')->required(),
+                                        Forms\Components\TextInput::make('epf_employer_pct')->label('Employer EPF (%)')->numeric()->suffix('%')->required(),
+                                        Forms\Components\TextInput::make('etf_employer_pct')->label('Employer ETF (%)')->numeric()->suffix('%')->required(),
+                                    ]),
+                                Forms\Components\Section::make('Leave Entitlements & Payroll Basis')
+                                    ->columns(3)
+                                    ->schema([
+                                        Forms\Components\TextInput::make('default_annual_leave_days')->label('Annual Leave Days')->numeric()->integer()->required(),
+                                        Forms\Components\TextInput::make('default_casual_leave_days')->label('Casual Leave Days')->numeric()->integer()->required(),
+                                        Forms\Components\TextInput::make('default_medical_leave_days')->label('Medical Leave Days')->numeric()->integer()->required(),
+                                        Forms\Components\TextInput::make('payroll_working_days_per_month')->label('Working Days / Month')->numeric()->integer()->required(),
+                                        Forms\Components\TextInput::make('prefix_staff')->label('Employee Code Prefix')->required(),
+                                        Forms\Components\TextInput::make('prefix_payroll')->label('Payroll Code Prefix')->required(),
                                     ]),
                             ]),
                     ])

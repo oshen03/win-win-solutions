@@ -25,26 +25,13 @@
     </style>
 </head>
 <body>
-    <div class="letterhead">
-        <table>
-            <tr>
-                <td style="width: 65%;">
-                    <div class="brand">WIN WIN SOLUTIONS (PVT) LTD</div>
-                    <div class="sub">Real Estate, Land Development &amp; Construction Engineering &bull; Reg. No: PV 00357665</div>
-                    <div class="address">
-                        Jubilee Building / NO 08, Jubilee Shopping Mall, Kandy Road, Kegalle 71000, Sri Lanka<br>
-                        Tel: +94 74 258 6690 / 077 732 8472 &bull; Email: info@winwinsolutions.lk
-                    </div>
-                </td>
-                <td style="width: 35%; text-align: right; font-size: 10px;">
-                    <div class="badge">{{ \App\Models\PaymentReceipt::RECEIPT_TYPES[$receipt->receipt_type] ?? $receipt->receipt_type }}</div>
-                    <div style="margin-top: 6px;"><strong>Receipt No:</strong> {{ $receipt->receipt_no }}</div>
-                    <div><strong>Date:</strong> {{ $receipt->receipt_date?->format('d F Y') }}</div>
-                    <div><strong>Status:</strong> <span class="{{ $receipt->status === 'Reversed' ? 'status-void' : '' }}">{{ $receipt->status }}</span></div>
-                </td>
-            </tr>
-        </table>
-    </div>
+    @include('pdf.partials.letterhead', [
+        'subtitle' => 'Real Estate, Land Development & Construction Engineering',
+        'rightContent' => '<div class="badge">' . e(\App\Models\PaymentReceipt::RECEIPT_TYPES[$receipt->receipt_type] ?? $receipt->receipt_type) . '</div>'
+            . '<div style="margin-top: 6px;"><strong>Receipt No:</strong> ' . e($receipt->receipt_no) . '</div>'
+            . '<div><strong>Date:</strong> ' . e($receipt->receipt_date?->format('d F Y')) . '</div>'
+            . '<div><strong>Status:</strong> <span class="' . ($receipt->status === 'Reversed' ? 'status-void' : '') . '">' . e($receipt->status) . '</span></div>',
+    ])
 
     <div class="title-bar">Official Payment Receipt</div>
 

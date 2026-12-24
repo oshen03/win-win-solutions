@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Montserrat, Plus_Jakarta_Sans } from "next/font/google";
-import { CursorGlow } from "@/components/layout/CursorGlow";
+import { Instrument_Serif, Montserrat, Plus_Jakarta_Sans } from "next/font/google";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SITE_URL } from "@/lib/api";
@@ -17,6 +16,14 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-plus-jakarta",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
   display: "swap",
 });
 
@@ -37,7 +44,15 @@ export const metadata: Metadata = {
     "house construction Sri Lanka",
     "land development projects",
   ],
-  authors: [{ name: "Win Win Solutions (Pvt) Ltd" }],
+  authors: [{ name: "Win Win Solutions Com (Pvt) Ltd" }],
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/img/win%20win%20solutions.png", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/img/win%20win%20solutions.png",
+  },
   openGraph: {
     type: "website",
     locale: "en_LK",
@@ -83,10 +98,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${montserrat.variable} ${plusJakartaSans.variable}`}
+      className={`${montserrat.variable} ${plusJakartaSans.variable} ${instrumentSerif.variable}`}
     >
-      <body className="min-h-screen bg-canvas text-ink-primary antialiased selection:bg-brand-red/30 selection:text-white">
-        <CursorGlow />
+      <body className="min-h-screen bg-white text-[#0B0B0B] antialiased selection:bg-brand-red/15 selection:text-brand-red">
         <SiteHeader />
         <main className="min-h-[75vh] pt-20">{children}</main>
         <SiteFooter />

@@ -4,7 +4,12 @@ import {
   CheckCircle2,
   Loader2,
   MessageCircle,
+  Phone,
 } from "lucide-react";
+import {
+  PrivacyConsentCheckboxes,
+  WhatsAppPrivacyNote,
+} from "@/components/legal/PrivacyConsentCheckboxes";
 
 export interface InquiryFormValues {
   customerName: string;
@@ -12,6 +17,8 @@ export interface InquiryFormValues {
   customerEmail: string;
   budget: string;
   notes: string;
+  privacyAcknowledged: boolean;
+  marketingConsent: boolean;
 }
 
 export interface InquiryFormPresenterProps {
@@ -21,7 +28,10 @@ export interface InquiryFormPresenterProps {
   successMessage: string | null;
   isSubmitting: boolean;
   whatsappUrl: string;
-  onChange: (field: keyof InquiryFormValues, value: string) => void;
+  onChange: <K extends keyof InquiryFormValues>(
+    field: K,
+    value: InquiryFormValues[K],
+  ) => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
   onDismissSuccess: () => void;
 }
@@ -41,30 +51,30 @@ export function InquiryFormPresenter({
     fieldErrors[field]?.[0] ?? null;
 
   return (
-    <div className="rounded-2xl border border-line bg-canvas-surface p-6 shadow-card">
-      <h2 className="font-heading text-lg font-extrabold text-white">
-        Schedule Site Inspection
+    <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+      <h2 className="font-heading text-lg font-extrabold text-[#0B0B0B]">
+        Schedule Site Visit
       </h2>
-      <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-        Our licensed brokering executive will arrange a physical inspection and
-        provide the full survey plan &amp; deed verification pack.
+      <p className="mt-1 text-xs leading-relaxed text-[#525252]">
+        Speak directly with our Kegalle desk for survey plans, deed copies, or
+        an accompanied inspection.
       </p>
 
       {successMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-xs text-emerald-200"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800"
         >
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
           <div className="flex-1">
-            <p className="font-semibold text-emerald-300">Inquiry Confirmed</p>
+            <p className="font-bold text-emerald-900">Inquiry Confirmed</p>
             <p className="mt-0.5 leading-relaxed">{successMessage}</p>
           </div>
           <button
             type="button"
             onClick={onDismissSuccess}
-            className="text-emerald-300/80 hover:text-white"
+            className="text-emerald-700 hover:text-emerald-950"
             aria-label="Dismiss confirmation"
           >
             &times;
@@ -75,20 +85,20 @@ export function InquiryFormPresenter({
       {generalError && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2.5 rounded-xl border border-brand-red/50 bg-brand-red/10 p-3.5 text-xs text-red-200"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
           <p>{generalError}</p>
         </div>
       )}
 
-      <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
+      <form onSubmit={onSubmit} noValidate className="mt-5 space-y-3.5">
         <div>
           <label
             htmlFor="inquiry-name"
-            className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            className="mb-1 block text-xs font-semibold text-[#0B0B0B]"
           >
-            Your Full Name <span className="text-brand-red">*</span>
+            Full Name <span className="text-brand-red">*</span>
           </label>
           <input
             id="inquiry-name"
@@ -99,10 +109,8 @@ export function InquiryFormPresenter({
             onChange={(e) => onChange("customerName", e.target.value)}
             placeholder="e.g., Kamal Perera"
             aria-invalid={Boolean(firstError("customerName"))}
-            className={`w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:outline-none ${
-              firstError("customerName")
-                ? "border-brand-red"
-                : "border-line focus:border-brand-red"
+            className={`input-light ${
+              firstError("customerName") ? "border-brand-red" : ""
             }`}
           />
           {firstError("customerName") && (
@@ -115,9 +123,9 @@ export function InquiryFormPresenter({
         <div>
           <label
             htmlFor="inquiry-phone"
-            className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            className="mb-1 block text-xs font-semibold text-[#0B0B0B]"
           >
-            Contact Phone Number <span className="text-brand-red">*</span>
+            Phone Number <span className="text-brand-red">*</span>
           </label>
           <input
             id="inquiry-phone"
@@ -128,10 +136,8 @@ export function InquiryFormPresenter({
             onChange={(e) => onChange("customerPhone", e.target.value)}
             placeholder="07X XXX XXXX"
             aria-invalid={Boolean(firstError("customerPhone"))}
-            className={`w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:outline-none ${
-              firstError("customerPhone")
-                ? "border-brand-red"
-                : "border-line focus:border-brand-red"
+            className={`input-light ${
+              firstError("customerPhone") ? "border-brand-red" : ""
             }`}
           />
           {firstError("customerPhone") && (
@@ -144,9 +150,9 @@ export function InquiryFormPresenter({
         <div>
           <label
             htmlFor="inquiry-email"
-            className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            className="mb-1 block text-xs font-semibold text-[#0B0B0B]"
           >
-            Email Address
+            Email (Optional)
           </label>
           <input
             id="inquiry-email"
@@ -155,26 +161,16 @@ export function InquiryFormPresenter({
             value={values.customerEmail}
             onChange={(e) => onChange("customerEmail", e.target.value)}
             placeholder="name@example.lk"
-            aria-invalid={Boolean(firstError("customerEmail"))}
-            className={`w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:outline-none ${
-              firstError("customerEmail")
-                ? "border-brand-red"
-                : "border-line focus:border-brand-red"
-            }`}
+            className="input-light"
           />
-          {firstError("customerEmail") && (
-            <p className="mt-1 text-xs text-brand-red">
-              {firstError("customerEmail")}
-            </p>
-          )}
         </div>
 
         <div>
           <label
             htmlFor="inquiry-budget"
-            className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            className="mb-1 block text-xs font-semibold text-[#0B0B0B]"
           >
-            Offered Budget (LKR)
+            Offer / Budget (LKR)
           </label>
           <input
             id="inquiry-budget"
@@ -184,24 +180,16 @@ export function InquiryFormPresenter({
             value={values.budget}
             onChange={(e) => onChange("budget", e.target.value)}
             placeholder="e.g., 50000000"
-            aria-invalid={Boolean(firstError("budget"))}
-            className={`w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:outline-none ${
-              firstError("budget")
-                ? "border-brand-red"
-                : "border-line focus:border-brand-red"
-            }`}
+            className="input-light"
           />
-          {firstError("budget") && (
-            <p className="mt-1 text-xs text-brand-red">{firstError("budget")}</p>
-          )}
         </div>
 
         <div>
           <label
             htmlFor="inquiry-notes"
-            className="mb-1.5 block text-xs font-semibold text-ink-secondary"
+            className="mb-1 block text-xs font-semibold text-[#0B0B0B]"
           >
-            Message / Preferred Date
+            Message
           </label>
           <textarea
             id="inquiry-notes"
@@ -209,23 +197,36 @@ export function InquiryFormPresenter({
             rows={3}
             value={values.notes}
             onChange={(e) => onChange("notes", e.target.value)}
-            placeholder="I would like to inspect this property this weekend..."
-            className="w-full rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:border-brand-red focus:outline-none"
+            placeholder="Preferred visit date or questions..."
+            className="input-light"
           />
-          {firstError("notes") && (
-            <p className="mt-1 text-xs text-brand-red">{firstError("notes")}</p>
-          )}
         </div>
+
+        <PrivacyConsentCheckboxes
+          idPrefix="property-inquiry"
+          formSource="property_inquiry"
+          privacyAcknowledged={values.privacyAcknowledged}
+          marketingConsent={values.marketingConsent}
+          onPrivacyChange={(checked) =>
+            onChange("privacyAcknowledged", checked)
+          }
+          onMarketingChange={(checked) => onChange("marketingConsent", checked)}
+          privacyError={
+            firstError("privacy_acknowledged") ||
+            firstError("privacyAcknowledged")
+          }
+          variant="light"
+        />
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="btn-crimson w-full py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-pill-red w-full py-3 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Submitting Request...</span>
+              <span>Sending...</span>
             </>
           ) : (
             <>
@@ -235,15 +236,25 @@ export function InquiryFormPresenter({
           )}
         </button>
 
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-sm font-bold text-emerald-300 transition hover:bg-emerald-600 hover:text-white"
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span>Inquire on WhatsApp</span>
-        </a>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          <a
+            href={whatsappUrl || "https://wa.me/94742586690"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-pill-dark w-full py-2.5 text-xs"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>WhatsApp: 074 258 6690</span>
+          </a>
+          <a
+            href="tel:+94701504210"
+            className="btn-pill-light w-full py-2.5 text-xs"
+          >
+            <Phone className="h-4 w-4 text-brand-red" />
+            <span>Call: 070 150 4210</span>
+          </a>
+        </div>
+        <WhatsAppPrivacyNote variant="light" />
       </form>
     </div>
   );

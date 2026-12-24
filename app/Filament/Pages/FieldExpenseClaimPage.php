@@ -7,6 +7,7 @@ use App\Filament\Clusters\FieldIntake;
 use App\Models\Project;
 use App\Models\ProjectCostCategory;
 use App\Models\ServiceContract;
+use App\Support\RoleAccess;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -24,13 +25,18 @@ class FieldExpenseClaimPage extends Page implements HasForms
 
     protected static ?string $navigationIcon = 'heroicon-o-banknotes';
 
-    protected static ?string $navigationLabel = '5. Petty Cash & Expense Claim';
+    protected static ?string $navigationLabel = 'Petty Cash Claim';
 
-    protected static ?string $title = 'Field Expense & Petty Cash Claim';
+    protected static ?string $title = 'Petty Cash & Expense Claim';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 4;
 
     protected static string $view = 'filament.pages.field-intake-form';
+
+    public static function canAccess(): bool
+    {
+        return RoleAccess::hasAny(auth()->user(), RoleAccess::ALL_STAFF);
+    }
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];

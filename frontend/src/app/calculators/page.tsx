@@ -1,31 +1,73 @@
 import type { Metadata } from "next";
 import { RealEstateCalculators } from "@/components/calculators/RealEstateCalculators";
-import { getPublicConfig } from "@/lib/api";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { getPublicConfig, SITE_URL } from "@/lib/api";
 
 export const metadata: Metadata = {
-  title: "Sri Lanka Real Estate & Stamp Duty Calculators | Win Win Solutions",
+  title: "Sri Lanka Real Estate & Stamp Duty Calculators",
   description:
     "Calculate Sri Lanka Stamp Duty (3% + 4% slab), Easy Payment land instalments, and Acre-Rood-Perch conversions accurately.",
+  alternates: { canonical: `${SITE_URL}/calculators` },
+  openGraph: {
+    type: "website",
+    siteName: "Win Win Solutions",
+    title: "Sri Lanka Real Estate & Stamp Duty Calculators | Win Win Solutions",
+    description:
+      "Calculate Sri Lanka Stamp Duty (3% + 4% slab), Easy Payment land instalments, and Acre-Rood-Perch conversions accurately.",
+    url: `${SITE_URL}/calculators`,
+    images: [
+      {
+        url: "/img/win%20win%20solutions-white-bg.jpg",
+        alt: "Win Win Solutions Property Calculators",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Sri Lanka Real Estate & Stamp Duty Calculators | Win Win Solutions",
+    description:
+      "Calculate Sri Lanka Stamp Duty (3% + 4% slab), Easy Payment land instalments, and Acre-Rood-Perch conversions.",
+    images: ["/img/win%20win%20solutions-white-bg.jpg"],
+  },
 };
 
 export default async function CalculatorsPage() {
   const config = await getPublicConfig();
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mb-8 max-w-2xl">
-        <span className="inline-block rounded-md border border-brand-red/30 bg-brand-red/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-red">
-          Sri Lanka Property Finance Tools
-        </span>
-        <h1 className="mt-4 font-heading text-3xl font-black text-white sm:text-4xl">
-          Interactive Real Estate &amp; Tax Calculators
-        </h1>
-        <p className="mt-2 text-sm text-ink-muted">
-          Hydrated directly from Win Win Solutions live tax &amp; Easy Payment configuration.
-        </p>
-      </div>
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Calculators",
+        item: `${SITE_URL}/calculators`,
+      },
+    ],
+  };
 
-      <RealEstateCalculators calculators={config.calculators} />
+  return (
+    <div className="bg-white py-10 text-[#0B0B0B] sm:py-14">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <JsonLd data={breadcrumbJsonLd} />
+        <div className="mb-8 max-w-2xl">
+          <span className="editorial-eyebrow">Finance Tools</span>
+          <h1 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-[#0B0B0B] sm:text-5xl">
+            Property{" "}
+            <span className="font-serif text-[1.1em] font-normal italic">
+              Calculators
+            </span>
+          </h1>
+          <p className="mt-2.5 text-sm text-[#525252]">
+            Quickly estimate Sri Lanka Stamp Duty, Easy Payment instalments, and
+            Acre-Rood-Perch land conversions.
+          </p>
+        </div>
+
+        <RealEstateCalculators calculators={config.calculators} />
+      </div>
     </div>
   );
 }

@@ -6,9 +6,11 @@ use Filament\Clusters\Cluster;
 
 class FieldIntake extends Cluster
 {
-    protected static ?string $navigationIcon = 'heroicon-o-map-pin';
+    protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-list';
 
-    protected static ?string $navigationLabel = 'Field Intake Hub';
+    protected static ?string $navigationGroup = 'Other Services';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?string $navigationLabel = 'Field Forms';
+
+    protected static ?int $navigationSort = 7;
 }

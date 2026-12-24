@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Clusters\Accounts;
 use App\Models\CustomerLetter;
 use App\Models\EasyPaymentSchedule;
 use App\Models\LoanRepaymentEntry;
@@ -10,6 +9,7 @@ use App\Models\RecoveryLog;
 use App\Services\CustomerLetterPdfService;
 use App\Services\EasyPaymentCalculator;
 use App\Services\SystemSettingsService;
+use App\Support\RoleAccess;
 use Carbon\Carbon;
 use Filament\Forms;
 use Filament\Notifications\Notification;
@@ -25,19 +25,24 @@ class RecoveryWorkbenchPage extends Page implements HasTable
 {
     use InteractsWithTable;
 
-    protected static ?string $cluster = Accounts::class;
+    protected static ?string $navigationGroup = 'Collect';
 
     protected static ?string $slug = 'recovery-workbench';
 
     protected static ?string $navigationIcon = 'heroicon-o-phone';
 
-    protected static ?string $navigationLabel = 'Arrears & Recovery';
+    protected static ?string $navigationLabel = 'Overdue & Follow-up';
 
-    protected static ?string $title = 'EP Arrears & Recovery Workbench';
+    protected static ?string $title = 'Overdue & Follow-up';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 3;
 
     protected static string $view = 'filament.pages.recovery-workbench-page';
+
+    public static function canAccess(): bool
+    {
+        return RoleAccess::hasAny(auth()->user(), RoleAccess::combine(RoleAccess::MANAGEMENT, RoleAccess::CASHIER));
+    }
 
     public string $bucketFilter = 'all';
 
@@ -198,6 +203,12 @@ class RecoveryWorkbenchPage extends Page implements HasTable
                     }),
             ])
             ->actions([
+                Tables\Actions\Action::make('take_payment')
+                    ->label('Take Payment')
+                    ->icon('heroicon-o-banknotes')
+                    ->color('success')
+                    ->visible(fn (EasyPaymentSchedule $record): bool => TakePaymentPage::canAccess() && (bool) $record->reservation_id)
+                    ->url(fn (EasyPaymentSchedule $record): string => TakePaymentPage::getUrl(['reservation_id' => $record->reservation_id])),
                 Tables\Actions\Action::make('log_recovery_call')
                     ->label('Log Recovery Call')
                     ->icon('heroicon-o-phone')
@@ -282,7 +293,7 @@ class RecoveryWorkbenchPage extends Page implements HasTable
                     ->color('warning')
                     ->action(fn (EasyPaymentSchedule $record) => $this->issueRecoveryLetter($record, '2nd_Reminder')),
                 Tables\Actions\Action::make('issue_not')
-                    ->label('Issue NOT')
+                    ->label('Final Notice')
                     ->icon('heroicon-o-scale')
                     ->color('danger')
                     ->requiresConfirmation()

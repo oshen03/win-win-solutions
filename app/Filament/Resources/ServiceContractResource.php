@@ -77,7 +77,14 @@ class ServiceContractResource extends Resource
     {
         return $infolist
             ->schema([
-                Infolists\Components\Section::make('Live Contract Profitability & Job Costing KPIs')
+                Infolists\Components\Section::make('Contract Progress')
+                    ->schema([
+                        Infolists\Components\ViewEntry::make('stage_stepper')
+                            ->hiddenLabel()
+                            ->view('filament.infolists.contract-stage-stepper'),
+                    ]),
+
+                Infolists\Components\Section::make('Contract Value & Job Costing')
                     ->columns(4)
                     ->schema([
                         Infolists\Components\TextEntry::make('revised_value')
@@ -132,6 +139,9 @@ class ServiceContractResource extends Resource
                 Tables\Columns\TextColumn::make('status')->badge(),
             ])
             ->defaultSort('id', 'desc')
+            ->recordUrl(fn (ServiceContract $record): string => static::getUrl('view', ['record' => $record]))
+            ->emptyStateHeading('No construction contracts yet')
+            ->emptyStateDescription('Create a BOQ Quotation and convert it into a Service Contract to track milestones and job costing.')
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),

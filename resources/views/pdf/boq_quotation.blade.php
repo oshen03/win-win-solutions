@@ -19,23 +19,13 @@
     </style>
 </head>
 <body>
-    <div class="header">
-        <table style="border: none; margin: 0;">
-            <tr>
-                <td style="border: none; padding: 0; width: 65%;">
-                    <div class="brand">WIN WIN SOLUTIONS (PVT) LTD</div>
-                    <div class="sub">Construction, Land Contracting &amp; Engineering &bull; Reg No: PV 00357665</div>
-                    <div class="sub">NO 08, Jubilee Shopping Mall, Kandy Road, Kegalle 71000 &bull; Tel: +94 74 258 6690</div>
-                </td>
-                <td style="border: none; padding: 0; width: 35%; text-align: right;">
-                    <div style="font-size: 14px; font-weight: bold; color: #111827;">BOQ QUOTATION</div>
-                    <div><strong>No:</strong> {{ $quotation->quotation_no }}</div>
-                    <div><strong>Date:</strong> {{ $quotation->quotation_date?->format('d M Y') }}</div>
-                    <div><strong>Valid Until:</strong> {{ $quotation->valid_until_date?->format('d M Y') ?? '30 Days' }}</div>
-                </td>
-            </tr>
-        </table>
-    </div>
+    @include('pdf.partials.letterhead', [
+        'subtitle' => 'Construction, Land Contracting & Engineering',
+        'rightContent' => '<div style="font-size: 13px; font-weight: bold; color: #111827;">BOQ QUOTATION</div>'
+            . '<div><strong>No:</strong> ' . e($quotation->quotation_no) . '</div>'
+            . '<div><strong>Date:</strong> ' . e($quotation->quotation_date?->format('d M Y')) . '</div>'
+            . '<div><strong>Valid Until:</strong> ' . e($quotation->valid_until_date?->format('d M Y') ?? '30 Days') . '</div>',
+    ])
 
     <table>
         <tr>

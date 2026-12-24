@@ -65,19 +65,19 @@ export function PropertyFilterBar({
         e.preventDefault();
         pushFilters({ district, propertyType, priceRange, search });
       }}
-      className="rounded-2xl border border-line bg-canvas-surface p-4 shadow-card"
+      className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-3 sm:p-4"
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-        {/* Search Input */}
-        <div className="relative lg:col-span-3">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-12">
+        {/* Search Input (full width on mobile) */}
+        <div className="relative col-span-2 lg:col-span-4">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search town, road, title..."
             aria-label="Search properties"
-            className="w-full rounded-xl border border-line bg-canvas px-3 py-2.5 pl-9 text-sm text-white placeholder:text-ink-muted focus:border-brand-red focus:outline-none"
+            className="input-light pl-10"
           />
         </div>
 
@@ -91,7 +91,7 @@ export function PropertyFilterBar({
               setDistrict(value);
               pushFilters({ district: value, propertyType, priceRange, search });
             }}
-            className="w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-white focus:border-brand-red focus:outline-none"
+            className="input-light"
           >
             <option value="">All Districts</option>
             {facets.districts.map((d) => (
@@ -103,7 +103,7 @@ export function PropertyFilterBar({
         </div>
 
         {/* Property Type */}
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-2">
           <select
             value={propertyType}
             aria-label="Filter by property type"
@@ -112,9 +112,9 @@ export function PropertyFilterBar({
               setPropertyType(value);
               pushFilters({ district, propertyType: value, priceRange, search });
             }}
-            className="w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-white focus:border-brand-red focus:outline-none"
+            className="input-light"
           >
-            <option value="">All Property Types</option>
+            <option value="">All Types</option>
             {facets.propertyTypes.map((type) => (
               <option key={type} value={type}>
                 {type}
@@ -124,7 +124,7 @@ export function PropertyFilterBar({
         </div>
 
         {/* Price Range */}
-        <div className="lg:col-span-2">
+        <div className="col-span-2 sm:col-span-1 lg:col-span-2">
           <select
             value={priceRange}
             aria-label="Filter by price range"
@@ -133,9 +133,9 @@ export function PropertyFilterBar({
               setPriceRange(value);
               pushFilters({ district, propertyType, priceRange: value, search });
             }}
-            className="w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-white focus:border-brand-red focus:outline-none"
+            className="input-light"
           >
-            <option value="">Any Price Range</option>
+            <option value="">Any Price</option>
             {facets.priceRanges.map((range) => (
               <option key={range.value} value={range.value}>
                 {range.label}
@@ -145,11 +145,11 @@ export function PropertyFilterBar({
         </div>
 
         {/* Submit & Reset */}
-        <div className="flex items-center gap-2 lg:col-span-2">
+        <div className="col-span-2 flex items-center gap-2 sm:col-span-1 lg:col-span-2">
           <button
             type="submit"
             disabled={isPending}
-            className="btn-crimson flex-1 py-2.5 text-xs disabled:opacity-60"
+            className="btn-pill-red flex-1 px-4 py-2.5 text-xs disabled:opacity-60"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             <span>{isPending ? "Filtering..." : "Filter"}</span>
@@ -161,7 +161,7 @@ export function PropertyFilterBar({
               onClick={handleReset}
               title="Reset all filters"
               aria-label="Reset all filters"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas-elevated text-ink-secondary transition hover:border-brand-red hover:text-white"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/15 bg-white text-[#525252] transition hover:border-brand-red hover:text-brand-red"
             >
               <RotateCcw className="h-4 w-4" />
             </button>

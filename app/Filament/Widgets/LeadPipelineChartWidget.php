@@ -11,6 +11,8 @@ class LeadPipelineChartWidget extends ChartWidget
 
     protected static ?int $sort = 3;
 
+    protected static bool $isLazy = false;
+
     protected function getData(): array
     {
         $stages = [
@@ -49,5 +51,23 @@ class LeadPipelineChartWidget extends ChartWidget
     protected function getType(): string
     {
         return 'doughnut';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getOptions(): array
+    {
+        return [
+            'scales' => [
+                'x' => ['display' => false],
+                'y' => ['display' => false],
+            ],
+            'plugins' => [
+                'legend' => [
+                    'position' => 'bottom',
+                ],
+            ],
+        ];
     }
 }

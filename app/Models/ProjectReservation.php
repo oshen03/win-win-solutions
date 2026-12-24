@@ -25,9 +25,11 @@ class ProjectReservation extends Model
     ];
 
     public const STATUSES = [
+        'Booked_Pending_Advance' => 'Booked - Pending Advance',
+        'Advance_Paid' => 'Advance Paid',
         'Pending' => 'Pending',
-        'Confirmed' => 'Confirmed',
-        'Settled' => 'Settled',
+        'Confirmed' => 'Confirmed (Down Payment Done)',
+        'Settled' => 'Settled (Fully Paid)',
         'Cancelled' => 'Cancelled',
         'Resold' => 'Resold / Transferred',
     ];
@@ -99,6 +101,28 @@ class ProjectReservation extends Model
 
             if (empty($reservation->reservation_date)) {
                 $reservation->reservation_date = now()->toDateString();
+            }
+
+            if (empty($reservation->down_payment_due_date)) {
+                $validityDays = max(1, $settings->getInt('reservation_validity_days', 14));
+                $reservation->down_payment_due_date = \Carbon\Carbon::parse($reservation->reservation_date)
+                    ->addDays($validityDays)
+                    ->toDateString();
+            }
+
+            if (empty($reservation->status)) {
+                $reservation->status = 'Booked_Pending_Advance';
+            }
+
+            // Keep buyer snapshot synchronized with linked CRM Customer
+            if ($reservation->customer_id && ($reservation->isDirty('customer_id') || empty($reservation->customer_name))) {
+                if ($customer = Customer::find($reservation->customer_id)) {
+                    $reservation->customer_name = $customer->full_name;
+                    $reservation->customer_nic = $customer->nic_or_passport;
+                    $reservation->customer_phone = $customer->phone_primary;
+                    $reservation->customer_email = $customer->email;
+                    $reservation->customer_address = $customer->permanent_address;
+                }
             }
 
             if ($reservation->la_tax_pct === null) {
@@ -206,7 +230,7 @@ class ProjectReservation extends Model
                         $lot->reservation_date = null;
                         $lot->sold_date = null;
                     }
-                } elseif (in_array($reservation->status, ['Pending', 'Confirmed'], true)) {
+                } elseif (in_array($reservation->status, ['Booked_Pending_Advance', 'Advance_Paid', 'Pending', 'Confirmed'], true)) {
                     $lot->status = 'Reserved';
                     $lot->reservation_date = $reservation->reservation_date?->toDateString() ?? now()->toDateString();
                 }
@@ -330,5 +354,124 @@ class ProjectReservation extends Model
     public function repaymentEntries(): HasMany
     {
         return $this->hasMany(LoanRepaymentEntry::class, 'loan_account_id');
+    }
+
+    public function loanInstalments(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(
+            LoanRepaymentEntry::class,
+            EasyPaymentSchedule::class,
+            'reservation_id',
+            'easy_payment_schedule_id',
+            'id',
+            'id'
+        );
+    }
+
+    /**
+     * Effective total paid derived from posted official receipts (with legacy fallback).
+     */
+    public function getTotalPaidEffectiveAttribute(): float
+    {
+        $postedReceipts = (float) $this->paymentReceipts()
+            ->where('status', 'Posted')
+            ->sum('amount');
+
+        if ($postedReceipts > 0) {
+            return round($postedReceipts, 2);
+        }
+
+        return round((float) max((float) $this->current_payment, (float) $this->down_payment_paid), 2);
+    }
+
+    public function getBalanceRemainingAttribute(): float
+    {
+        return round(max(0.0, (float) $this->net_selling_price - $this->total_paid_effective), 2);
+    }
+
+    public function isBookingExpired(): bool
+    {
+        return $this->status === 'Booked_Pending_Advance'
+            && $this->down_payment_due_date !== null
+            && $this->down_payment_due_date->isPast();
+    }
+
+    /**
+     * Structured 6-step sale journey for the Sale File progress tracker.
+     *
+     * @return list<array{label: string, state: string, hint: string}>
+     */
+    public function getJourneyStepsAttribute(): array
+    {
+        $status = (string) $this->status;
+        $paid = $this->total_paid_effective;
+        $minDp = (float) $this->minimum_down_payment;
+        $hasAgreement = $this->agreement_signed_at !== null;
+        $deed = $this->deedTransfer;
+        $hasDeed = $deed !== null;
+        $deedHandedOver = $hasDeed && $deed->issued_date !== null;
+
+        $isCancelledOrResold = in_array($status, ['Cancelled', 'Resold'], true);
+        $advanceDone = $paid > 0 || in_array($status, ['Advance_Paid', 'Confirmed', 'Settled'], true);
+        $dpDone = in_array($status, ['Confirmed', 'Settled'], true) || ($minDp > 0 && $paid >= $minDp);
+        $settled = $status === 'Settled';
+
+        $steps = [
+            [
+                'label' => 'Booked',
+                'done' => true,
+                'hint' => $this->reservation_date?->format('d M Y') ?? 'Created',
+            ],
+            [
+                'label' => 'Advance Paid',
+                'done' => $advanceDone,
+                'hint' => $advanceDone
+                    ? 'Rs. ' . number_format($paid, 0)
+                    : ($this->down_payment_due_date ? 'Hold until ' . $this->down_payment_due_date->format('d M') : 'Pending'),
+            ],
+            [
+                'label' => 'Down Payment',
+                'done' => $dpDone,
+                'hint' => $dpDone ? 'Completed' : 'Min Rs. ' . number_format($minDp, 0),
+            ],
+            [
+                'label' => 'Agreement',
+                'done' => $hasAgreement,
+                'hint' => $hasAgreement ? 'Signed ' . $this->agreement_signed_at->format('d M Y') : 'Ready to sign',
+            ],
+            [
+                'label' => 'Settled',
+                'done' => $settled,
+                'hint' => $settled ? 'Paid in full' : 'Bal Rs. ' . number_format($this->balance_remaining, 0),
+            ],
+            [
+                'label' => 'Deed Handover',
+                'done' => $deedHandedOver,
+                'hint' => $deedHandedOver ? 'Handed over' : ($hasDeed ? 'In progress' : 'After settlement'),
+            ],
+        ];
+
+        $currentAssigned = false;
+        $formatted = [];
+        foreach ($steps as $step) {
+            if ($isCancelledOrResold) {
+                $state = $step['done'] ? 'done' : 'upcoming';
+            } elseif ($step['done']) {
+                $state = 'done';
+            } elseif (! $currentAssigned) {
+                $state = 'current';
+                $currentAssigned = true;
+            } else {
+                $state = 'upcoming';
+            }
+
+            $formatted[] = [
+                'label' => $step['label'],
+                'state' => $state,
+                'hint' => $step['hint'],
+            ];
+        }
+
+        return $formatted;
     }
 }

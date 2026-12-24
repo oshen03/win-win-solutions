@@ -2,7 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
-import { ApiRateLimitError, ApiValidationError, submitServiceQuote } from "@/lib/api";
+import {
+  ApiRateLimitError,
+  ApiValidationError,
+  submitServiceQuote,
+} from "@/lib/api";
+import { PrivacyConsentCheckboxes } from "@/components/legal/PrivacyConsentCheckboxes";
+import { PRIVACY_POLICY_VERSION } from "@/lib/privacy";
 import type { ServiceVerticalKey } from "@/types/api";
 
 interface ServiceQuoteFormProps {
@@ -24,6 +30,8 @@ export function ServiceQuoteForm({
   const [estimatedScope, setEstimatedScope] = useState("");
   const [estimatedBudget, setEstimatedBudget] = useState("");
   const [notes, setNotes] = useState("");
+  const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -32,9 +40,20 @@ export function ServiceQuoteForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
     setSuccessMsg(null);
     setErrorMsg(null);
+
+    if (!privacyAcknowledged) {
+      setFieldErrors({
+        privacy_acknowledged: [
+          "Please acknowledge the Privacy Policy before submitting.",
+        ],
+      });
+      setErrorMsg("Please acknowledge the Privacy Policy to continue.");
+      return;
+    }
+
+    setSubmitting(true);
     setFieldErrors({});
 
     try {
@@ -48,6 +67,9 @@ export function ServiceQuoteForm({
         estimatedScope: estimatedScope.trim() || undefined,
         estimatedBudget: estimatedBudget ? Number(estimatedBudget) : undefined,
         notes: notes.trim() || undefined,
+        privacyAcknowledged,
+        marketingConsent,
+        privacyPolicyVersion: PRIVACY_POLICY_VERSION,
       });
 
       setSuccessMsg(res.message);
@@ -58,6 +80,8 @@ export function ServiceQuoteForm({
       setEstimatedScope("");
       setEstimatedBudget("");
       setNotes("");
+      setPrivacyAcknowledged(false);
+      setMarketingConsent(false);
     } catch (err) {
       if (err instanceof ApiValidationError) {
         setFieldErrors(err.errors);
@@ -77,22 +101,22 @@ export function ServiceQuoteForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {successMsg && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-sm text-emerald-300">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
           <p>{successMsg}</p>
         </div>
       )}
 
       {errorMsg && (
-        <div className="rounded-xl border border-brand-red/40 bg-brand-red/10 p-3.5 text-sm text-red-300">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
           {errorMsg}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
-            Full Name *
+          <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
+            Full Name <span className="text-brand-red">*</span>
           </label>
           <input
             type="text"
@@ -100,32 +124,36 @@ export function ServiceQuoteForm({
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             placeholder="Your full name"
-            className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:border-brand-red focus:outline-none"
+            className="input-light"
           />
           {fieldErrors.customerName?.[0] && (
-            <p className="mt-1 text-xs text-brand-red">{fieldErrors.customerName[0]}</p>
+            <p className="mt-1 text-xs text-brand-red">
+              {fieldErrors.customerName[0]}
+            </p>
           )}
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
-            Mobile Number *
+          <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
+            Mobile Number <span className="text-brand-red">*</span>
           </label>
           <input
             type="tel"
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="077 123 4567"
-            className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:border-brand-red focus:outline-none"
+            placeholder="07X XXX XXXX"
+            className="input-light"
           />
           {fieldErrors.phone?.[0] && (
-            <p className="mt-1 text-xs text-brand-red">{fieldErrors.phone[0]}</p>
+            <p className="mt-1 text-xs text-brand-red">
+              {fieldErrors.phone[0]}
+            </p>
           )}
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+          <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
             Email (Optional)
           </label>
           <input
@@ -133,18 +161,18 @@ export function ServiceQuoteForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@example.com"
-            className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:border-brand-red focus:outline-none"
+            className="input-light"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+          <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
             District
           </label>
           <select
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
-            className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white focus:border-brand-red focus:outline-none"
+            className="input-light"
           >
             {districts.length > 0 ? (
               districts.map((d) => (
@@ -164,7 +192,7 @@ export function ServiceQuoteForm({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+          <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
             Project Size / Scope
           </label>
           <input
@@ -172,12 +200,12 @@ export function ServiceQuoteForm({
             value={estimatedScope}
             onChange={(e) => setEstimatedScope(e.target.value)}
             placeholder={scopePlaceholder}
-            className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:border-brand-red focus:outline-none"
+            className="input-light"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+          <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
             Estimated Budget (LKR)
           </label>
           <input
@@ -186,45 +214,68 @@ export function ServiceQuoteForm({
             value={estimatedBudget}
             onChange={(e) => setEstimatedBudget(e.target.value)}
             placeholder="e.g. 5000000"
-            className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:border-brand-red focus:outline-none"
+            className="input-light"
           />
         </div>
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
-          Site Address &amp; Scope Details
+        <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
+          Site Address &amp; Details
         </label>
         <input
           type="text"
           value={location}
           onChange={(e) => setLocation(e.target.value)}
           placeholder="Site town / street address"
-          className="mb-3 w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:border-brand-red focus:outline-none"
+          className="input-light mb-3"
         />
         <textarea
           rows={3}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Share timeline, survey details, or specific technical requirements..."
-          className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white placeholder:text-ink-muted focus:border-brand-red focus:outline-none"
+          className="input-light"
         />
       </div>
+
+      <PrivacyConsentCheckboxes
+        idPrefix={`service-quote-${defaultVertical}`}
+        formSource="service_quote"
+        privacyAcknowledged={privacyAcknowledged}
+        marketingConsent={marketingConsent}
+        onPrivacyChange={(checked) => {
+          setPrivacyAcknowledged(checked);
+          if (fieldErrors.privacy_acknowledged) {
+            setFieldErrors((prev) => {
+              const next = { ...prev };
+              delete next.privacy_acknowledged;
+              return next;
+            });
+          }
+        }}
+        onMarketingChange={setMarketingConsent}
+        privacyError={
+          fieldErrors.privacy_acknowledged?.[0] ||
+          fieldErrors.privacyAcknowledged?.[0]
+        }
+        variant="light"
+      />
 
       <button
         type="submit"
         disabled={submitting}
-        className="btn-crimson w-full justify-center px-6 py-3 text-sm sm:w-auto"
+        className="btn-pill-red w-full sm:w-auto"
       >
         {submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span>Submitting Request...</span>
+            <span>Submitting...</span>
           </>
         ) : (
           <>
             <Send className="h-4 w-4" />
-            <span>Request Engineering / Service Quote</span>
+            <span>Request Quote</span>
           </>
         )}
       </button>

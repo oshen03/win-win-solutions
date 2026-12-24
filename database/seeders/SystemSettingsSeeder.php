@@ -58,7 +58,7 @@ class SystemSettingsSeeder extends Seeder
             ['company_numbering', 'company_address', 'Jubilee Building, Kegalle, Sri Lanka', 'string', 'Head Office Address', 'Primary corporate street address.'],
             ['company_numbering', 'company_hotline', '077 732 8472', 'string', 'Company Hotline', 'Primary public customer hotline.'],
             ['company_numbering', 'company_whatsapp', '94777328472', 'string', 'Company WhatsApp Number', 'International format WhatsApp number without + sign.'],
-            ['company_numbering', 'company_email', 'info@winwinsolutions.lk', 'string', 'Company Official Email', 'Primary inquiry and corporate correspondence email.'],
+            ['company_numbering', 'company_email', 'winwinsolutions.services@gmail.com', 'string', 'Company Official Email', 'Primary inquiry and corporate correspondence email.'],
             ['company_numbering', 'company_bank_accounts_json', json_encode([
                 [
                     'bank_name' => 'Commercial Bank of Ceylon PLC',
@@ -156,6 +156,17 @@ class SystemSettingsSeeder extends Seeder
             ['notifications', 'sms_template_cheque_bounced', 'URGENT: Dear {customer_name}, cheque for Receipt {receipt_no} (Rs. {amount}) was returned unpaid. Please contact Accounts immediately. - Win Win Solutions', 'text', 'Cheque Bounced SMS Template', 'Placeholders: {customer_name}, {receipt_no}, {amount}'],
             ['notifications', 'sms_template_ep_reminder', 'Dear {customer_name}, your Easy Payment instalment of Rs. {amount} ({lot_no}) is due on {due_date}. Balance: Rs. {balance}. - Win Win Solutions', 'text', 'EP Reminder SMS Template', 'Placeholders: {customer_name}, {amount}, {lot_no}, {due_date}, {balance}'],
             ['notifications', 'sms_template_milestone_invoice', 'Dear {customer_name}, stage invoice {receipt_no} for Rs. {amount} ({project_name}) has been issued due {due_date}. - Win Win Solutions', 'text', 'Milestone Invoice SMS Template', 'Placeholders: {customer_name}, {receipt_no}, {amount}, {project_name}, {due_date}'],
+
+            // 7. HR, Leave & Sri Lanka EPF/ETF
+            ['hr_payroll', 'prefix_staff', 'EMP-', 'string', 'Staff Employee Code Prefix', 'Auto-prefix for Employee codes (e.g. EMP-0001).'],
+            ['hr_payroll', 'prefix_payroll', 'PAY-', 'string', 'Payroll Run Code Prefix', 'Auto-prefix for Monthly Payroll runs (e.g. PAY-2026-11).'],
+            ['hr_payroll', 'epf_employee_pct', '8.0', 'float', 'Employee EPF Contribution (%)', 'Statutory Sri Lanka EPF deduction rate on liable earnings.'],
+            ['hr_payroll', 'epf_employer_pct', '12.0', 'float', 'Employer EPF Contribution (%)', 'Statutory Sri Lanka employer EPF contribution rate.'],
+            ['hr_payroll', 'etf_employer_pct', '3.0', 'float', 'Employer ETF Contribution (%)', 'Statutory Sri Lanka employer ETF contribution rate.'],
+            ['hr_payroll', 'default_annual_leave_days', '14', 'integer', 'Annual Leave Quota (Days)', 'Shop & Office Act annual leave entitlement per year.'],
+            ['hr_payroll', 'default_casual_leave_days', '7', 'integer', 'Casual Leave Quota (Days)', 'Shop & Office Act casual leave entitlement per year.'],
+            ['hr_payroll', 'default_medical_leave_days', '7', 'integer', 'Medical Leave Quota (Days)', 'Annual medical leave entitlement per year.'],
+            ['hr_payroll', 'payroll_working_days_per_month', '26', 'integer', 'Working Days Per Month', 'Divisor for daily No-Pay salary deduction calculations.'],
         ];
 
         foreach ($settings as [$group, $key, $value, $type, $label, $description]) {

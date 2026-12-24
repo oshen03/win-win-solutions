@@ -18,7 +18,7 @@ class PropertyAdResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-photo';
 
-    protected static ?string $navigationGroup = 'Real Estate Brokering';
+    protected static ?string $navigationGroup = 'Other Services';
 
     protected static ?string $navigationLabel = 'Artwork & Property Ads';
 
@@ -26,7 +26,7 @@ class PropertyAdResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Artwork & Property Ads';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 5;
 
     public static function form(Form $form): Form
     {
@@ -35,7 +35,7 @@ class PropertyAdResource extends Resource
                 Forms\Components\Group::make()
                     ->schema([
                         Forms\Components\Section::make('Flyer Artwork & Visual Layout')
-                            ->description('Configure the promotional artwork image and layout aspect ratio.')
+                            ->description('Standalone marketing artwork shown publicly on the Verified Properties page and homepage. Completely independent from Brokerage Properties.')
                             ->schema([
                                 Forms\Components\TextInput::make('title')
                                     ->label('Artwork / Listing Title')

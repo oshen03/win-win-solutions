@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\V1;
 
+use App\Services\SystemSettingsService;
 use App\Support\MediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -36,6 +37,7 @@ class PropertyAdResource extends JsonResource
             'whatsappUrl' => $this->whatsapp_url,
             'isFeatured' => (bool) $this->is_featured,
             'sortOrder' => (int) $this->sort_order,
+            'brokerageFeePct' => app(SystemSettingsService::class)->getFloat('default_brokerage_fee_pct', 3.0),
             'createdAt' => $this->created_at?->toIso8601String(),
             'updatedAt' => $this->updated_at?->toIso8601String(),
         ];

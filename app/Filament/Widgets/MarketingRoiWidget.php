@@ -16,6 +16,8 @@ class MarketingRoiWidget extends Widget
 
     protected static ?int $sort = 4;
 
+    protected static bool $isLazy = false;
+
     protected function getViewData(): array
     {
         $spendByChannel = ExpenseVoucher::query()

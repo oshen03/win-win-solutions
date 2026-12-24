@@ -8,6 +8,7 @@ use App\Models\BrokerageLead;
 use App\Models\BrokerageProperty;
 use App\Models\Customer;
 use App\Models\ProjectLot;
+use App\Support\RoleAccess;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -25,13 +26,18 @@ class FieldSiteInspectionPage extends Page implements HasForms
 
     protected static ?string $navigationIcon = 'heroicon-o-eye';
 
-    protected static ?string $navigationLabel = '2. Site Visit Check-In';
+    protected static ?string $navigationLabel = 'Site Visit Check-In';
 
-    protected static ?string $title = 'Mobile Site Visit & Inspection Check-In';
+    protected static ?string $title = 'Site Visit Check-In';
 
     protected static ?int $navigationSort = 2;
 
     protected static string $view = 'filament.pages.field-intake-form';
+
+    public static function canAccess(): bool
+    {
+        return RoleAccess::hasAny(auth()->user(), RoleAccess::combine(RoleAccess::SALES, RoleAccess::PROJECTS));
+    }
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];

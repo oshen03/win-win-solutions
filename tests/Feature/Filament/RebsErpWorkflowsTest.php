@@ -159,23 +159,27 @@ class RebsErpWorkflowsTest extends TestCase
         ]);
 
         $resCode = 'TST' . random_int(10000, 99999);
+        $customer = \App\Models\Customer::create([
+            'title' => 'Mr',
+            'full_name' => 'Test Buyer Wickrama',
+            'nic_or_passport' => '91' . random_int(10000000, 99999999) . 'V',
+            'phone_primary' => '077 223 3445',
+            'permanent_address' => 'Kegalle Town',
+        ]);
 
         try {
             Livewire::test(CreateProjectReservation::class)
                 ->fillForm([
+                    'customer_id' => $customer->id,
                     'reservation_code' => $resCode,
                     'project_id' => $project->id,
                     'lot_id' => $lot->id,
-                    'customer_name' => 'Test Buyer Wickrama',
-                    'customer_nic' => '910112233V',
-                    'customer_phone' => '077 223 3445',
                     'la_tax_pct' => 1,
                     'vat_pct' => 15,
                     'other_tax' => 0,
                     'discount_amount' => 0,
                     'purchase_mode' => 'Outright',
                     'down_payment_pct' => 30,
-                    'status' => 'Confirmed',
                 ])
                 ->assertFormSet([
                     'land_extent' => (float) $lot->lot_extent,
@@ -193,13 +197,14 @@ class RebsErpWorkflowsTest extends TestCase
             $this->assertEqualsWithDelta($expectedDp, (float) $createdRes->minimum_down_payment, 0.05);
             $this->assertSame('Reserved', $lot->fresh()->status);
 
-            // Verify Outright Settlements tab renders in ListProjectReservations
+            // Verify Outright tab renders in ListProjectReservations
             Livewire::test(ListProjectReservations::class)
                 ->set('activeTab', 'outright')
                 ->assertCanSeeTableRecords([$createdRes]);
         } finally {
             ProjectReservation::where('reservation_code', $resCode)->delete();
             $lot->delete();
+            $customer->forceDelete();
         }
     }
 
@@ -295,24 +300,29 @@ class RebsErpWorkflowsTest extends TestCase
         $this->assertGreaterThan($initialPaidInterest, $schedule->paid_interest);
         $this->assertLessThan($initialBalance, $schedule->outstanding_balance);
 
-        // Verify CashierRentalPage renders and accepts payment via Livewire
+        // Verify CashierRentalPage renders as read-only ledger and TakePaymentPage records unified EP receipt
         $pageResponse = $this->get('/admin/accounts/loan-accounts');
         $pageResponse->assertOk();
+        $pageResponse->assertSee('Take Payment');
 
         $redirectResponse = $this->get('/admin/loan-accounts');
         $redirectResponse->assertRedirect('/admin/accounts/loan-accounts');
 
-        $livewireReceipt = 'RCP-LW-' . random_int(1000, 9999);
-        Livewire::test(CashierRentalPage::class)
-            ->set('selectedLoanId', $schedule->id)
+        $livewire = Livewire::test(\App\Filament\Pages\TakePaymentPage::class)
+            ->call('selectReservation', $reservation->id)
             ->fillForm([
-                'receipt_no' => $livewireReceipt,
-                'paid_date' => now()->toDateString(),
+                'receipt_date' => now()->toDateString(),
+                'receipt_type' => 'EP_Rental',
                 'amount' => (float) $schedule->monthly_rental,
-                'remarks' => 'Cashier page Livewire payment',
+                'payment_method' => 'Cash',
+                'notes' => 'Unified Take Payment EP instalment',
             ], 'paymentForm')
-            ->call('submitPayment')
-            ->assertNotified('Cashier Payment Recorded');
+            ->call('submitPayment');
+
+        $issuedReceiptId = $livewire->get('lastReceiptId');
+        $this->assertNotNull($issuedReceiptId);
+        $issuedReceipt = \App\Models\PaymentReceipt::findOrFail($issuedReceiptId);
+        $livewireReceipt = $issuedReceipt->receipt_no;
 
         $this->assertDatabaseHas('loan_repayment_entries', [
             'easy_payment_schedule_id' => $schedule->id,
@@ -320,6 +330,7 @@ class RebsErpWorkflowsTest extends TestCase
         ]);
 
         // Cleanup the test payment mutations cleanly by resetting those specific test entries
+        $issuedReceipt->forceDelete();
         LoanRepaymentEntry::where('easy_payment_schedule_id', $schedule->id)
             ->whereIn('receipt_no', [$receiptNo, $livewireReceipt])
             ->update([

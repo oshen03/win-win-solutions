@@ -11,6 +11,15 @@ class StoreSellerSubmissionRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'privacy_acknowledged' => $this->input('privacy_acknowledged', $this->input('privacyAcknowledged')),
+            'marketing_consent' => $this->input('marketing_consent', $this->input('marketingConsent', false)),
+            'privacy_policy_version' => $this->input('privacy_policy_version', $this->input('privacyPolicyVersion')),
+        ]);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -32,6 +41,20 @@ class StoreSellerSubmissionRequest extends FormRequest
             'notes' => ['nullable', 'string', 'max:3000'],
             'photos' => ['nullable', 'array', 'max:8'],
             'photos.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            'privacy_acknowledged' => ['required', 'accepted'],
+            'marketing_consent' => ['sometimes', 'boolean'],
+            'privacy_policy_version' => ['nullable', 'string', 'max:32'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'privacy_acknowledged.required' => 'Please acknowledge the Privacy Policy before submitting.',
+            'privacy_acknowledged.accepted' => 'Please acknowledge the Privacy Policy before submitting.',
         ];
     }
 }

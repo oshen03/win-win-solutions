@@ -21,10 +21,9 @@
     </style>
 </head>
 <body>
-    <div class="header">
-        <div class="brand">WIN WIN SOLUTIONS COM (PVT) LTD</div>
-        <div class="sub">Reg. No: PV 00357665 &bull; Jubilee Building, Kandy Road, Kegalle 71000, Sri Lanka</div>
-    </div>
+    @include('pdf.partials.letterhead', [
+        'subtitle' => 'Real Estate, Land Development & Construction Engineering',
+    ])
 
     <div class="doc-title">MEMORANDUM OF AGREEMENT OF SALE</div>
     <p style="text-align: center; font-size: 10px; color: #4b5563; margin-top: -8px;">

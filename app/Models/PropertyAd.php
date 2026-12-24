@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -41,40 +42,40 @@ class PropertyAd extends Model
     ];
 
     /**
-     * Resolves the full URL to the flyer artwork image.
+     * Resolves the full URL to the flyer artwork image (properly URL-encoded for spaces/special chars).
      */
     public function getImageUrlAttribute(): string
     {
         if (empty($this->image_path)) {
-            return asset('img/win win solutions.png');
+            return MediaUrl::absolute('images/win win solutions.png');
         }
 
         if (str_starts_with($this->image_path, 'http://') || str_starts_with($this->image_path, 'https://')) {
-            return $this->image_path;
+            return MediaUrl::absolute($this->image_path);
         }
 
         // Check if path exists directly in public (e.g., images/for-sale/Kotiyakumbura house.jpg)
-        $cleanPath = ltrim($this->image_path, '/\\');
+        $cleanPath = ltrim(str_replace('\\', '/', $this->image_path), '/');
         if (file_exists(public_path($cleanPath))) {
-            return asset($cleanPath);
+            return MediaUrl::absolute($cleanPath);
         }
 
         // Check in images/for-sale with basename
-        $basename = basename($this->image_path);
+        $basename = basename($cleanPath);
         if (file_exists(public_path('images/for-sale/' . $basename))) {
-            return asset('images/for-sale/' . $basename);
+            return MediaUrl::absolute('images/for-sale/' . $basename);
         }
 
         // Check in public storage
         if (file_exists(public_path('storage/' . $cleanPath))) {
-            return asset('storage/' . $cleanPath);
+            return MediaUrl::absolute('storage/' . $cleanPath);
         }
 
         if (Storage::disk('public')->exists($cleanPath)) {
-            return Storage::disk('public')->url($cleanPath);
+            return MediaUrl::absolute(Storage::disk('public')->url($cleanPath));
         }
 
-        return asset($cleanPath);
+        return MediaUrl::absolute($cleanPath);
     }
 
     /**

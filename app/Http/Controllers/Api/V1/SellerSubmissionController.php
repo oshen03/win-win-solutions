@@ -7,15 +7,18 @@ use App\Http\Requests\V1\StoreSellerSubmissionRequest;
 use App\Models\BrokerageProperty;
 use App\Services\LandExtentConverter;
 use App\Services\NotificationDispatchService;
+use App\Services\PrivacyConsentService;
 use App\Services\SystemSettingsService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class SellerSubmissionController extends Controller
 {
     public function store(
         StoreSellerSubmissionRequest $request,
         SystemSettingsService $settings,
-        NotificationDispatchService $notifier
+        NotificationDispatchService $notifier,
+        PrivacyConsentService $consents
     ): JsonResponse {
         $data = $request->validated();
 
@@ -28,32 +31,50 @@ class SellerSubmissionController extends Controller
             ? ($data['deedType'] ?? 'Sinnakkara')
             : 'Other';
 
-        $property = BrokerageProperty::create([
-            'title' => $data['title'],
-            'property_type' => $data['propertyType'],
-            'district' => $data['district'],
-            'city' => $data['city'],
-            'extent_acres' => $acs,
-            'extent_roods' => $rds,
-            'extent_perches' => $pcs,
-            'total_extent_perches' => $totalPerches,
-            'price_type' => 'Total Price',
-            'asking_price' => (float) $data['askingPrice'],
-            'expected_net_price' => (float) $data['askingPrice'],
-            'agreed_commission_pct' => $settings->getFloat('default_brokerage_fee_pct', 3.0),
-            'deed_type' => $deedType,
-            'seller_name' => $data['ownerName'],
-            'seller_phone' => $data['phone'],
-            'seller_address' => $data['email'] ?? null,
-            'description' => $data['notes'] ?? null,
-            'status' => 'Pending_Review',
-        ]);
+        $property = DB::transaction(function () use ($data, $request, $settings, $consents, $acs, $rds, $pcs, $totalPerches, $deedType): BrokerageProperty {
+            $property = BrokerageProperty::create([
+                'title' => $data['title'],
+                'property_type' => $data['propertyType'],
+                'district' => $data['district'],
+                'city' => $data['city'],
+                'extent_acres' => $acs,
+                'extent_roods' => $rds,
+                'extent_perches' => $pcs,
+                'total_extent_perches' => $totalPerches,
+                'price_type' => 'Total Price',
+                'asking_price' => (float) $data['askingPrice'],
+                'expected_net_price' => (float) $data['askingPrice'],
+                'agreed_commission_pct' => $settings->getFloat('default_brokerage_fee_pct', 3.0),
+                'deed_type' => $deedType,
+                'seller_name' => $data['ownerName'],
+                'seller_phone' => $data['phone'],
+                'seller_address' => $data['email'] ?? null,
+                'description' => $data['notes'] ?? null,
+                'status' => 'Pending_Review',
+            ]);
 
-        if ($request->hasFile('photos')) {
-            foreach ($request->file('photos') as $file) {
-                $property->addMedia($file)->toMediaCollection('property_photos');
+            if ($request->hasFile('photos')) {
+                foreach ($request->file('photos') as $file) {
+                    $property->addMedia($file)->toMediaCollection('property_photos');
+                }
             }
-        }
+
+            $consents->record(
+                'seller_submission',
+                [
+                    'full_name' => $data['ownerName'],
+                    'email' => $data['email'] ?? null,
+                    'phone' => $data['phone'],
+                    'privacy_acknowledged' => true,
+                    'marketing_consent' => (bool) ($data['marketing_consent'] ?? false),
+                    'policy_version' => $data['privacy_policy_version'] ?? null,
+                ],
+                $property,
+                $request
+            );
+
+            return $property;
+        });
 
         if ($settings->getBool('notify_on_web_inquiry', true)) {
             $adminPhone = (string) $settings->get('company_hotline', '0777328472');

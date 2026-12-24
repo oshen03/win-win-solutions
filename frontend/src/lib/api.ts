@@ -21,12 +21,16 @@ import type {
   ServicesResponse,
 } from "@/types/api";
 
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"
+const rawApiUrl = (
+  process.env.NEXT_PUBLIC_API_URL || "https://api.winwinsolutions.lk/api/v1"
 ).replace(/\/+$/, "");
 
+export const API_BASE_URL = rawApiUrl.endsWith("/api/v1")
+  ? rawApiUrl
+  : `${rawApiUrl}/api/v1`;
+
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://winwinsolutions.lk"
 ).replace(/\/+$/, "");
 
 export class ApiError extends Error {
@@ -115,6 +119,7 @@ export async function apiGet<T>(
       Accept: "application/json",
       ...headers,
     },
+    signal: rest.signal ?? AbortSignal.timeout(8000),
     ...rest,
   };
 
@@ -222,11 +227,25 @@ export async function getPropertyBySlug(
   );
 }
 
+export interface PropertyAdQueryFilters {
+  category?: string;
+  search?: string;
+  district?: string;
+}
+
 export async function getPropertyAds(
-  category?: string,
+  filters?: string | PropertyAdQueryFilters,
 ): Promise<PropertyAdsResponse> {
-  const qs = category ? `?category=${encodeURIComponent(category)}` : "";
-  return apiGet<PropertyAdsResponse>(`/property-ads${qs}`, {
+  const query = new URLSearchParams();
+  if (typeof filters === "string") {
+    if (filters) query.set("category", filters);
+  } else if (filters) {
+    if (filters.category) query.set("category", filters.category);
+    if (filters.search) query.set("search", filters.search);
+    if (filters.district) query.set("district", filters.district);
+  }
+  const qs = query.toString();
+  return apiGet<PropertyAdsResponse>(qs ? `/property-ads?${qs}` : "/property-ads", {
     revalidate: 60,
     tags: ["property-ads"],
   });
@@ -284,12 +303,12 @@ export async function submitInquiry(
 
 export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   company: {
-    legalName: "Win Win Solutions (Pvt) Ltd",
+    legalName: "Win Win Solutions Com (Pvt) Ltd",
     regNo: "PV 00357665",
     address: "NO 08, Jubilee Shopping Mall, Kandy Road, Kegalle 71000, Sri Lanka",
-    hotline: "+94 77 732 8472",
+    hotline: "+94 70 150 4210",
     whatsapp: "+94 74 258 6690",
-    email: "info@winwinsolutions.lk",
+    email: "winwinsolutions.services@gmail.com",
     officeHours: "Mon–Sat 8:30 AM – 5:30 PM",
   },
   calculators: {
@@ -301,7 +320,9 @@ export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
     defaultDownPaymentPct: 30.0,
     epDefaultAnnualInterestPct: 18.0,
     defaultLegalFeePct: 1.0,
+    brokerageFeePct: 3.0,
   },
+  brokerageFeePct: 3.0,
   districts: [
     { id: 1, name: "Kegalle", province: "Sabaragamuwa" },
     { id: 2, name: "Kandy", province: "Central" },

@@ -2,15 +2,13 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Clusters\Accounts;
 use App\Models\EasyPaymentSchedule;
 use App\Models\LoanRepaymentEntry;
-use App\Services\EasyPaymentCalculator;
+use App\Support\RoleAccess;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Tables;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -23,22 +21,26 @@ class CashierRentalPage extends Page implements HasForms, HasTable
     use InteractsWithForms;
     use InteractsWithTable;
 
-    protected static ?string $cluster = Accounts::class;
+    protected static ?string $navigationGroup = 'Collect';
 
-    protected static ?string $slug = 'loan-accounts';
+    protected static ?string $slug = 'accounts/loan-accounts';
 
-    protected static ?string $navigationIcon = 'heroicon-o-banknotes';
+    protected static ?string $navigationIcon = 'heroicon-o-calculator';
 
-    protected static ?string $navigationLabel = 'Cashier & Loan Ledger';
+    protected static ?string $navigationLabel = 'Loan Ledger';
 
-    protected static ?string $title = 'Cashier Rental & In-House Loan Servicing Ledger';
+    protected static ?string $title = 'Loan & Instalment Ledger (Read-Only)';
+
+    protected static ?int $navigationSort = 4;
 
     protected static string $view = 'filament.pages.cashier-rental-page';
 
     public ?int $selectedLoanId = null;
 
-    /** @var array<string, mixed>|null */
-    public ?array $paymentData = [];
+    public static function canAccess(): bool
+    {
+        return RoleAccess::hasAny(auth()->user(), RoleAccess::combine(RoleAccess::MANAGEMENT, RoleAccess::CASHIER));
+    }
 
     public function mount(): void
     {
@@ -52,15 +54,12 @@ class CashierRentalPage extends Page implements HasForms, HasTable
         $this->loanSelectForm->fill([
             'selectedLoanId' => $this->selectedLoanId,
         ]);
-
-        $this->resetPaymentFormDefaults();
     }
 
     protected function getForms(): array
     {
         return [
             'loanSelectForm',
-            'paymentForm',
         ];
     }
 
@@ -85,79 +84,9 @@ class CashierRentalPage extends Page implements HasForms, HasTable
                     ->live()
                     ->afterStateUpdated(function ($state): void {
                         $this->selectedLoanId = $state ? (int) $state : null;
-                        $this->resetPaymentFormDefaults();
                         $this->resetTable();
                     }),
             ]);
-    }
-
-    public function paymentForm(Form $form): Form
-    {
-        return $form
-            ->schema([
-                Forms\Components\Section::make('Quick Cashier Payment Entry')
-                    ->description('Payments automatically allocate across Delay Interest -> Scheduled Interest -> Capital Principal.')
-                    ->columns(4)
-                    ->schema([
-                        Forms\Components\TextInput::make('receipt_no')
-                            ->label('Receipt Number')
-                            ->required()
-                            ->maxLength(64),
-                        Forms\Components\DatePicker::make('paid_date')
-                            ->label('Payment Date')
-                            ->default(now())
-                            ->required(),
-                        Forms\Components\TextInput::make('amount')
-                            ->label('Amount Received (Rs.)')
-                            ->numeric()
-                            ->prefix('Rs.')
-                            ->minValue(1)
-                            ->required(),
-                        Forms\Components\TextInput::make('remarks')
-                            ->label('Remarks / Method')
-                            ->placeholder('e.g., Cash / Bank Slip'),
-                    ]),
-            ])
-            ->statePath('paymentData');
-    }
-
-    public function submitPayment(): void
-    {
-        $schedule = $this->getSelectedScheduleProperty();
-        if (! $schedule) {
-            Notification::make()
-                ->title('No Loan Account Selected')
-                ->warning()
-                ->send();
-
-            return;
-        }
-
-        $data = $this->paymentForm->getState();
-
-        $result = EasyPaymentCalculator::recordPayment(
-            $schedule,
-            (float) $data['amount'],
-            $data['paid_date'],
-            (string) $data['receipt_no'],
-            auth()->id(),
-            $data['remarks'] ?? null
-        );
-
-        Notification::make()
-            ->title('Cashier Payment Recorded')
-            ->body(sprintf(
-                'Receipt %s | Capital: Rs. %s | Interest: Rs. %s | Delay Int.: Rs. %s',
-                $data['receipt_no'],
-                number_format($result['capital_paid'], 2),
-                number_format($result['interest_paid'], 2),
-                number_format($result['delay_interest_paid'], 2)
-            ))
-            ->success()
-            ->send();
-
-        $this->resetPaymentFormDefaults();
-        $this->resetTable();
     }
 
     public function getSelectedScheduleProperty(): ?EasyPaymentSchedule
@@ -212,42 +141,21 @@ class CashierRentalPage extends Page implements HasForms, HasTable
                     ->weight('bold')
                     ->color('success'),
                 Tables\Columns\TextColumn::make('paid_date')
-                    ->label('Payment Date')
+                    ->label('Paid Date')
                     ->date('d M Y')
                     ->placeholder('—'),
                 Tables\Columns\TextColumn::make('receipt_no')
-                    ->label('Receipt No')
-                    ->searchable()
+                    ->label('Receipt #')
                     ->placeholder('—'),
                 Tables\Columns\BadgeColumn::make('status')
                     ->colors([
-                        'secondary' => 'Pending',
+                        'gray' => 'Pending',
                         'warning' => 'Partial',
                         'success' => 'Paid',
+                        'danger' => 'Overdue',
                     ]),
             ])
             ->defaultSort('instalment_number', 'asc')
-            ->filters([
-                Tables\Filters\SelectFilter::make('status')
-                    ->options([
-                        'Pending' => 'Pending',
-                        'Partial' => 'Partial',
-                        'Paid' => 'Paid',
-                    ]),
-            ])
             ->paginated([12, 24, 60]);
-    }
-
-    protected function resetPaymentFormDefaults(): void
-    {
-        $schedule = $this->getSelectedScheduleProperty();
-        $nextSeq = LoanRepaymentEntry::whereNotNull('receipt_no')->count() + 1;
-
-        $this->paymentForm->fill([
-            'receipt_no' => sprintf('RCP-%s-%04d', now()->format('Y'), $nextSeq),
-            'paid_date' => now()->toDateString(),
-            'amount' => $schedule ? (float) $schedule->monthly_rental : null,
-            'remarks' => 'Cash',
-        ]);
     }
 }

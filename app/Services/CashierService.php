@@ -244,9 +244,13 @@ class CashierService
                 if (! $discountBlocked) {
                     if ($netPrice > 0 && $newPaid >= $netPrice) {
                         $reservation->status = 'Settled';
-                    } elseif ($newPaid >= $minDp && $reservation->status === 'Pending') {
+                    } elseif ($minDp > 0 && $newPaid >= $minDp && in_array($reservation->status, ['Booked_Pending_Advance', 'Advance_Paid', 'Pending'], true)) {
                         $reservation->status = 'Confirmed';
+                    } elseif ($newPaid > 0 && in_array($reservation->status, ['Booked_Pending_Advance', 'Pending'], true)) {
+                        $reservation->status = 'Advance_Paid';
                     }
+                } elseif ($newPaid > 0 && in_array($reservation->status, ['Booked_Pending_Advance', 'Pending'], true)) {
+                    $reservation->status = 'Advance_Paid';
                 }
 
                 $reservation->save();

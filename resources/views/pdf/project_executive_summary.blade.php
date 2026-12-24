@@ -163,28 +163,12 @@
 <body>
 
     <!-- Header -->
-    <div class="header">
-        <table>
-            <tr>
-                <td style="width: 60%;">
-                    <div class="company-name">WIN WIN SOLUTIONS</div>
-                    <div class="company-sub">Land Development & Real Estate Financial Feasibility ERP</div>
-                    <div style="font-size: 9px; color: #666; margin-top: 3px;">
-                        Head Office: No 53, Anagarika Dharmapala Mw, Kandy | Tel: 081 5655564 | https://winwinsolutions.lk/
-                    </div>
-                </td>
-                <td style="width: 40%;" class="text-right">
-                    <div class="report-title">EXECUTIVE FEASIBILITY SUMMARY</div>
-                    <div class="report-subtitle">Generated: {{ now()->format('d M Y, h:i A') }}</div>
-                    <div style="margin-top: 4px;">
-                        <span class="badge {{ $project->status === 'Approved' ? 'badge-approved' : 'badge-draft' }}">
-                            {{ $project->status }} ({{ $project->approval_stage }})
-                        </span>
-                    </div>
-                </td>
-            </tr>
-        </table>
-    </div>
+    @include('pdf.partials.letterhead', [
+        'subtitle' => 'Land Development & Real Estate Financial Feasibility ERP',
+        'rightContent' => '<div class="report-title">EXECUTIVE FEASIBILITY SUMMARY</div>'
+            . '<div class="report-subtitle">Generated: ' . e(now()->format('d M Y, h:i A')) . '</div>'
+            . '<div style="margin-top: 4px;"><span class="badge ' . ($project->status === 'Approved' ? 'badge-approved' : 'badge-draft') . '">' . e($project->status . ' (' . $project->approval_stage . ')') . '</span></div>',
+    ])
 
     <!-- Project Overview -->
     <div class="section-title">1. Project Profile & Land Ownership</div>
@@ -371,7 +355,7 @@
     </table>
 
     <div class="footer">
-        Confidential Document &copy; {{ date('Y') }} Win Win Solutions (Pvt) Ltd. All rights reserved. Generated via Win Win ERP Portal.
+        Confidential Document &copy; {{ date('Y') }} Win Win Solutions Com (Pvt) Ltd (PV 00357665). All rights reserved. Generated via Win Win ERP Portal.
     </div>
 
 </body>

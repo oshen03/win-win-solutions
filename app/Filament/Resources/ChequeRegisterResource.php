@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources;
 
-use App\Filament\Clusters\Accounts;
 use App\Filament\Resources\ChequeRegisterResource\Pages;
 use App\Models\ChequeRegister;
 use App\Services\CashierService;
@@ -16,11 +15,17 @@ class ChequeRegisterResource extends Resource
 {
     protected static ?string $model = ChequeRegister::class;
 
-    protected static ?string $cluster = Accounts::class;
+    protected static ?string $slug = 'cheque-registers';
+
+    protected static ?string $navigationGroup = 'Collect';
 
     protected static ?string $navigationIcon = 'heroicon-o-credit-card';
 
-    protected static ?string $navigationLabel = 'PD Cheque Register';
+    protected static ?string $navigationLabel = 'Cheques';
+
+    protected static ?string $modelLabel = 'Cheque';
+
+    protected static ?string $pluralModelLabel = 'Cheques';
 
     protected static ?int $navigationSort = 2;
 

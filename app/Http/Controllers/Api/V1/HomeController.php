@@ -24,6 +24,7 @@ class HomeController extends Controller
                 'featuredProperties' => PropertyResource::collection($payload['featuredProperties'])->resolve($request),
                 'activeProjects' => ProjectResource::collection($payload['activeProjects'])->resolve($request),
                 'stats' => $payload['stats'],
+                'brokerageFeePct' => $payload['brokerageFeePct'],
                 'services' => ServiceResource::collection($payload['services'])->resolve($request),
                 'highlights' => $payload['highlights'],
                 'officeLocationGuide' => $payload['officeLocationGuide'],

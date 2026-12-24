@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources;
 
-use App\Filament\Clusters\Accounts;
 use App\Filament\Resources\ExpenseVoucherResource\Pages;
 use App\Models\ExpenseVoucher;
 use App\Models\ProjectCostItem;
@@ -19,13 +18,15 @@ class ExpenseVoucherResource extends Resource
 {
     protected static ?string $model = ExpenseVoucher::class;
 
-    protected static ?string $cluster = Accounts::class;
+    protected static ?string $slug = 'expense-vouchers';
 
-    protected static ?string $navigationIcon = 'heroicon-o-document-check';
+    protected static ?string $navigationGroup = 'Expenses';
+
+    protected static ?string $navigationIcon = 'heroicon-o-document-currency-dollar';
 
     protected static ?string $navigationLabel = 'Expense Vouchers';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 1;
 
     public static function form(Form $form): Form
     {

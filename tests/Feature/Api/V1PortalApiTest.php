@@ -270,6 +270,9 @@ class V1PortalApiTest extends TestCase
             'propertyId' => $property->id,
             'budget' => 45000000,
             'notes' => 'Requesting site visit via headless Next.js API.',
+            'privacy_acknowledged' => true,
+            'marketing_consent' => false,
+            'privacy_policy_version' => '2026-12-24',
         ]);
 
         $valid->assertCreated()
@@ -283,8 +286,10 @@ class V1PortalApiTest extends TestCase
             'property_id' => $property->id,
         ]);
 
-        // Cleanup created test lead
-        BrokerageLead::where('customer_phone', $phone)->forceDelete();
+        // Cleanup created test lead & consent audit row
+        $leadIds = BrokerageLead::where('customer_phone', $phone)->pluck('id');
+        \App\Models\PrivacyConsent::where('phone', $phone)->delete();
+        BrokerageLead::whereIn('id', $leadIds)->forceDelete();
 
         // Rate limiting: 5 requests/minute allowed on inquiries limiter; test from an isolated IP
         $rateTestIp = '198.51.100.42';

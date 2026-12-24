@@ -7,6 +7,7 @@ use App\Filament\Clusters\FieldIntake;
 use App\Models\DailySiteLog;
 use App\Models\Project;
 use App\Models\ServiceContract;
+use App\Support\RoleAccess;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -24,13 +25,18 @@ class FieldDailySiteLogPage extends Page implements HasForms
 
     protected static ?string $navigationIcon = 'heroicon-o-table-cells';
 
-    protected static ?string $navigationLabel = '4. Daily Site Engineer Log';
+    protected static ?string $navigationLabel = 'Daily Site Log';
 
-    protected static ?string $title = 'Daily Site Engineer Log Intake';
+    protected static ?string $title = 'Daily Site Log';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 3;
 
     protected static string $view = 'filament.pages.field-intake-form';
+
+    public static function canAccess(): bool
+    {
+        return RoleAccess::hasAny(auth()->user(), RoleAccess::PROJECTS);
+    }
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];

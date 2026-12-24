@@ -17,10 +17,13 @@
     </style>
 </head>
 <body>
-    <div class="header">
-        <div class="brand">WIN WIN SOLUTIONS (PVT) LTD — LEGAL &amp; DEED TRANSFER FOLIO REPORT</div>
-        <div class="sub">Jubilee Building, Kegalle (PV 00357665) &bull; Generated: {{ now()->format('d M Y, h:i A') }} &bull; Total Records: {{ $transfers->count() }}</div>
-    </div>
+    @include('pdf.partials.letterhead', [
+        'compact' => true,
+        'subtitle' => 'Legal & Deed Transfer Folio Report',
+        'rightContent' => '<div style="font-weight: bold; color: #111827; text-transform: uppercase;">Deed Transfer Registry</div>'
+            . '<div><strong>Generated:</strong> ' . e(now()->format('d M Y, h:i A')) . '</div>'
+            . '<div><strong>Total Records:</strong> ' . e((string) $transfers->count()) . '</div>',
+    ])
 
     <table class="report">
         <thead>

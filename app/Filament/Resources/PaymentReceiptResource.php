@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources;
 
-use App\Filament\Clusters\Accounts;
 use App\Filament\Resources\PaymentReceiptResource\Pages;
 use App\Models\Customer;
 use App\Models\PaymentReceipt;
@@ -16,18 +15,54 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class PaymentReceiptResource extends Resource
 {
     protected static ?string $model = PaymentReceipt::class;
 
-    protected static ?string $cluster = Accounts::class;
+    protected static ?string $slug = 'payment-receipts';
 
-    protected static ?string $navigationIcon = 'heroicon-o-banknotes';
+    protected static ?string $navigationGroup = 'Collect';
 
-    protected static ?string $navigationLabel = 'Cashier Receipts';
+    protected static ?string $navigationIcon = 'heroicon-o-receipt-percent';
+
+    protected static ?string $navigationLabel = 'Receipts';
+
+    protected static ?string $modelLabel = 'Receipt';
+
+    protected static ?string $pluralModelLabel = 'Receipts';
 
     protected static ?int $navigationSort = 1;
+
+    protected static ?string $recordTitleAttribute = 'receipt_no';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['receipt_no', 'payer_name', 'payer_nic', 'payer_phone', 'bank_reference'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var PaymentReceipt $record */
+        return "{$record->receipt_no} — {$record->payer_name}";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var PaymentReceipt $record */
+        return array_filter([
+            'Amount' => 'Rs. ' . number_format((float) $record->amount, 2),
+            'Date' => $record->receipt_date?->format('d M Y'),
+            'Method' => str_replace('_', ' ', (string) $record->payment_method),
+        ]);
+    }
 
     public static function form(Form $form): Form
     {

@@ -15,15 +15,17 @@ class ListProjectReservations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make()->label('New Sales Reservation'),
+            Actions\CreateAction::make()->label('New Sale'),
         ];
     }
 
     public function getTabs(): array
     {
         return [
-            'all' => Tab::make('All Reservations'),
-            'outright' => Tab::make('Outright Settlements')
+            'all' => Tab::make('All Sales'),
+            'pending_advance' => Tab::make('Pending Advance')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', ['Booked_Pending_Advance', 'Pending'])),
+            'outright' => Tab::make('Outright')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('purchase_mode', 'Outright')),
             'easy_payment' => Tab::make('Easy Payment')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('purchase_mode', 'Easy_Payment')),

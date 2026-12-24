@@ -16,15 +16,21 @@ const config: Config = {
           card: "#111827",
         },
         brand: {
-          red: "#E53935",
-          redDark: "#D32F2F",
-          redDeep: "#b71c1c",
+          red: "#CB2C2D",
+          redDark: "#AD2223",
+          redDeep: "#8F1B1C",
           gold: "#FFB300",
+        },
+        surface: {
+          light: "#FFFFFF",
+          muted: "#F6F6F5",
         },
         ink: {
           primary: "#f0f4f8",
           secondary: "#c9d1d9",
           muted: "#8b949e",
+          dark: "#0B0B0B",
+          charcoal: "#525252",
         },
         line: {
           DEFAULT: "#30363d",
@@ -34,6 +40,7 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-plus-jakarta)", "system-ui", "sans-serif"],
         heading: ["var(--font-montserrat)", "system-ui", "sans-serif"],
+        serif: ["var(--font-instrument-serif)", "Georgia", "serif"],
       },
       boxShadow: {
         card: "0 8px 32px rgba(0, 0, 0, 0.45)",

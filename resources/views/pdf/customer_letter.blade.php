@@ -25,25 +25,12 @@
     </style>
 </head>
 <body>
-    <div class="letterhead">
-        <table>
-            <tr>
-                <td style="width: 65%;">
-                    <div class="brand">WIN WIN SOLUTIONS (PVT) LTD</div>
-                    <div class="sub">Real Estate, Land Development &amp; Construction Engineering &bull; Reg. No: PV 00357665</div>
-                    <div class="address">
-                        NO 08, Jubilee Shopping Mall, Kandy Road, Kegalle 71000, Sri Lanka<br>
-                        Tel: +94 74 258 6690 / 077 732 8472 &bull; Email: info@winwinsolutions.lk &bull; Web: https://winwinsolutions.lk
-                    </div>
-                </td>
-                <td style="width: 35%;" class="meta">
-                    <div class="ref-badge">{{ $letter->letter_type_label }}</div>
-                    <div style="margin-top: 6px;"><strong>Ref No:</strong> {{ $letter->reference_no }}</div>
-                    <div><strong>Date:</strong> {{ ($letter->generated_at ?? now())->format('d F Y') }}</div>
-                </td>
-            </tr>
-        </table>
-    </div>
+    @include('pdf.partials.letterhead', [
+        'subtitle' => 'Real Estate, Land Development & Construction Engineering',
+        'rightContent' => '<div class="ref-badge">' . e($letter->letter_type_label) . '</div>'
+            . '<div style="margin-top: 6px;"><strong>Ref No:</strong> ' . e($letter->reference_no) . '</div>'
+            . '<div><strong>Date:</strong> ' . e(($letter->generated_at ?? now())->format('d F Y')) . '</div>',
+    ])
 
     <div class="recipient">
         <strong>To:</strong> {{ $payload['customer_name'] ?? 'Valued Customer' }}<br>
@@ -78,7 +65,7 @@
     </table>
 
     <div class="signature">
-        <p>Yours faithfully,<br><strong>For Win Win Solutions (Pvt) Ltd</strong></p>
+        <p>Yours faithfully,<br><strong>For Win Win Solutions Com (Pvt) Ltd</strong></p>
         <div style="height: 36px;"></div>
         <div class="sig-line">
             Authorized Signatory<br>
@@ -89,7 +76,7 @@
     </div>
 
     <div class="footer">
-        Win Win Solutions (Pvt) Ltd &bull; PV 00357665 &bull; Jubilee Building, Kandy Road, Kegalle &bull; System Generated Official Notice
+        Win Win Solutions Com (Pvt) Ltd &bull; PV 00357665 &bull; Reg. Office: No. 16, Perakumba Mawatha, Kegalle, 71000 &bull; Branch: No. 08, Jubilee Shopping Mall, Kandy Road, Kegalle, 71000 &bull; System Generated Official Notice
     </div>
 </body>
 </html>

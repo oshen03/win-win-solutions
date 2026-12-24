@@ -11,6 +11,37 @@
         @endphp
 
         @if($schedule)
+            {{-- Unified Payment Banner --}}
+            <div class="ww-state-info flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="text-xs ww-text">
+                    All instalment payments now go through <strong>Take Payment</strong> so every payment gets an official auto-numbered receipt.
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if (\App\Filament\Pages\TakePaymentPage::canAccess() && $reservation)
+                        <x-filament::button
+                            tag="a"
+                            href="{{ \App\Filament\Pages\TakePaymentPage::getUrl(['reservation_id' => $reservation->id]) }}"
+                            color="success"
+                            icon="heroicon-o-banknotes"
+                            size="sm"
+                        >
+                            Take Payment
+                        </x-filament::button>
+                    @endif
+                    @if ($reservation && \App\Filament\Resources\ProjectReservationResource::canViewAny())
+                        <x-filament::button
+                            tag="a"
+                            href="{{ \App\Filament\Resources\ProjectReservationResource::getUrl('view', ['record' => $reservation->id]) }}"
+                            color="gray"
+                            icon="heroicon-o-folder-open"
+                            size="sm"
+                        >
+                            Open Sale File
+                        </x-filament::button>
+                    @endif
+                </div>
+            </div>
+
             {{-- Read-Only KPI Summary Cards --}}
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <x-filament::section>
@@ -28,7 +59,7 @@
 
                 <x-filament::section>
                     <div class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        Article Value &amp; Down Payment
+                        Sale Value &amp; Down Payment
                     </div>
                     <div class="mt-1 text-lg font-bold text-gray-900 dark:text-white">
                         Rs. {{ number_format((float) $schedule->total_amount, 2) }}
@@ -93,25 +124,14 @@
                 </x-filament::section>
             </div>
 
-            {{-- Cashier Quick Payment Entry Form --}}
-            <form wire:submit="submitPayment" class="space-y-4">
-                {{ $this->paymentForm }}
-
-                <div class="flex justify-end">
-                    <x-filament::button type="submit" color="success" icon="heroicon-o-check-circle">
-                        Record Rental Receipt
-                    </x-filament::button>
-                </div>
-            </form>
-
-            {{-- Paginated Payment History Table --}}
+            {{-- Paginated Read-Only Payment Schedule Table --}}
             <x-filament::section heading="Instalment &amp; Payment History">
                 {{ $this->table }}
             </x-filament::section>
         @else
             <x-filament::section>
                 <div class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                    No active Easy Payment loan accounts found. Create an Easy Payment reservation to initialize a loan servicing ledger.
+                    No active Easy Payment loan accounts found. Create an Easy Payment sale to initialize a loan schedule.
                 </div>
             </x-filament::section>
         @endif

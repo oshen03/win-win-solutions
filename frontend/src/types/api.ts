@@ -130,6 +130,7 @@ export interface PropertyAd {
   whatsappUrl: string;
   isFeatured: boolean;
   sortOrder: number;
+  brokerageFeePct?: number;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -139,6 +140,8 @@ export interface PropertyAdsResponse {
   meta: {
     total: number;
     categories: string[];
+    districts?: string[];
+    brokerageFeePct?: number;
   };
 }
 
@@ -351,6 +354,7 @@ export interface HomePortalData {
   featuredProperties: Property[];
   activeProjects: Project[];
   stats: HomePortalStats;
+  brokerageFeePct?: number;
   services: ServiceItem[];
   highlights: RealEstateHighlight[];
   officeLocationGuide: OfficeGuideStep[];
@@ -365,6 +369,10 @@ export interface InquiryPayload {
   propertyId?: number;
   budget?: number;
   notes?: string;
+  formSource?: "property_inquiry" | "lot_reservation";
+  privacyAcknowledged: boolean;
+  marketingConsent?: boolean;
+  privacyPolicyVersion?: string;
 }
 
 export interface InquiryRecord {
@@ -415,7 +423,9 @@ export interface PublicConfig {
     defaultDownPaymentPct: number;
     epDefaultAnnualInterestPct: number;
     defaultLegalFeePct: number;
+    brokerageFeePct?: number;
   };
+  brokerageFeePct?: number;
   districts: DistrictOption[];
   deedTypes: DeedTypeOption[];
 }
@@ -434,6 +444,9 @@ export interface SellerSubmissionPayload {
   askingPrice: number;
   deedType: string;
   notes?: string;
+  privacyAcknowledged: boolean;
+  marketingConsent?: boolean;
+  privacyPolicyVersion?: string;
 }
 
 export interface SellerSubmissionResponse {
@@ -462,6 +475,9 @@ export interface ServiceQuotePayload {
   estimatedScope?: string;
   estimatedBudget?: number;
   notes?: string;
+  privacyAcknowledged: boolean;
+  marketingConsent?: boolean;
+  privacyPolicyVersion?: string;
 }
 
 export interface CustomerPortalProfile {

@@ -2,11 +2,14 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Resources\CustomerResource;
+use App\Filament\Resources\DeedTransferResource;
 use App\Filament\Resources\ProjectReservationResource\Pages;
+use App\Filament\Resources\ProjectReservationResource\RelationManagers;
+use App\Filament\Resources\ProjectResource;
 use App\Models\Customer;
 use App\Models\ProjectLot;
 use App\Models\ProjectReservation;
-use App\Models\User;
 use App\Services\AgreementOfSalePdfService;
 use App\Services\EasyPaymentCalculator;
 use App\Services\ProjectReservationService;
@@ -16,11 +19,14 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
+use Filament\Infolists;
+use Filament\Infolists\Infolist;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ProjectReservationResource extends Resource
 {
@@ -30,17 +36,63 @@ class ProjectReservationResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-document-check';
 
-    protected static ?string $navigationGroup = 'Sales & Settlements';
+    protected static ?string $navigationGroup = 'Sell';
 
-    protected static ?string $navigationLabel = 'Sales Reservations';
+    protected static ?string $navigationLabel = 'Sales';
 
-    protected static ?string $modelLabel = 'Sales Reservation';
+    protected static ?string $modelLabel = 'Sale';
 
-    protected static ?string $pluralModelLabel = 'Sales Reservations & Settlements';
+    protected static ?string $pluralModelLabel = 'Sales';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'reservation_code';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return [
+            'reservation_code',
+            'customer_name',
+            'customer_nic',
+            'customer_phone',
+            'lot.lot_number',
+            'project.name',
+            'easyPaymentSchedule.loan_number',
+        ];
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with(['project', 'lot', 'easyPaymentSchedule']);
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var ProjectReservation $record */
+        return "{$record->reservation_code} — {$record->customer_name}";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var ProjectReservation $record */
+        return array_filter([
+            'Project' => $record->project?->name,
+            'Lot' => $record->lot?->lot_number,
+            'Loan #' => $record->easyPaymentSchedule?->loan_number,
+            'Status' => ProjectReservation::STATUSES[$record->status] ?? (string) $record->status,
+        ]);
+    }
+
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return static::getUrl('view', ['record' => $record]);
+    }
 
     public static function getEloquentQuery(): Builder
     {
@@ -147,25 +199,17 @@ class ProjectReservationResource extends Resource
                                             ->columnSpanFull(),
                                     ]),
 
-                                Forms\Components\Section::make('Customer Details')
+                                Forms\Components\Section::make('Customer')
                                     ->columns(2)
                                     ->schema([
                                         Forms\Components\Select::make('customer_id')
-                                            ->label('Select Registered Customer (Optional)')
+                                            ->label('Registered Customer')
                                             ->relationship('customer', 'full_name')
                                             ->getOptionLabelFromRecordUsing(fn (Customer $record): string => "{$record->customer_code} — {$record->full_name} ({$record->nic_or_passport})")
                                             ->searchable(['customer_code', 'full_name', 'nic_or_passport', 'phone_primary'])
                                             ->preload()
+                                            ->required()
                                             ->live()
-                                            ->afterStateUpdated(function (Set $set, $state): void {
-                                                if ($state && $customer = Customer::find($state)) {
-                                                    $set('customer_name', $customer->full_name);
-                                                    $set('customer_nic', $customer->nic_or_passport);
-                                                    $set('customer_phone', $customer->phone_primary);
-                                                    $set('customer_email', $customer->email);
-                                                    $set('customer_address', $customer->permanent_address);
-                                                }
-                                            })
                                             ->createOptionForm([
                                                 Forms\Components\Select::make('title')
                                                     ->options(Customer::TITLES)
@@ -179,33 +223,14 @@ class ProjectReservationResource extends Resource
                                                     ->required()
                                                     ->unique('customers', 'nic_or_passport'),
                                                 Forms\Components\TextInput::make('phone_primary')
-                                                    ->label('Primary Phone')
+                                                    ->label('Phone')
                                                     ->tel()
                                                     ->required(),
-                                                Forms\Components\TextInput::make('email')
-                                                    ->email(),
                                                 Forms\Components\Textarea::make('permanent_address')
-                                                    ->label('Permanent Address')
+                                                    ->label('Address')
                                                     ->required()
                                                     ->rows(2),
                                             ])
-                                            ->columnSpanFull(),
-                                        Forms\Components\TextInput::make('customer_name')
-                                            ->label('Customer Full Name')
-                                            ->required(),
-                                        Forms\Components\TextInput::make('customer_nic')
-                                            ->label('Customer NIC / Passport')
-                                            ->required(),
-                                        Forms\Components\TextInput::make('customer_phone')
-                                            ->label('Contact Phone')
-                                            ->tel()
-                                            ->required(),
-                                        Forms\Components\TextInput::make('customer_email')
-                                            ->label('Email Address')
-                                            ->email(),
-                                        Forms\Components\Textarea::make('customer_address')
-                                            ->label('Postal / Residential Address')
-                                            ->rows(2)
                                             ->columnSpanFull(),
                                     ]),
 
@@ -292,10 +317,12 @@ class ProjectReservationResource extends Resource
                                                 self::recalculatePricing($get, $set);
                                             }),
                                         Forms\Components\Select::make('status')
-                                            ->label('Reservation Status')
+                                            ->label('Sale Status')
                                             ->options(ProjectReservation::STATUSES)
-                                            ->default('Confirmed')
-                                            ->required(),
+                                            ->default('Booked_Pending_Advance')
+                                            ->disabled()
+                                            ->dehydrated(false)
+                                            ->helperText('Updated automatically from official receipts and actions.'),
                                         Forms\Components\TextInput::make('down_payment_pct')
                                             ->label('Down Payment Level (%)')
                                             ->numeric()
@@ -316,10 +343,12 @@ class ProjectReservationResource extends Resource
                                             ->readOnly()
                                             ->helperText('Auto-calculated: Net Price × Down Payment %'),
                                         Forms\Components\TextInput::make('down_payment_paid')
-                                            ->label('Down Payment Received (Rs.)')
+                                            ->label('Total Paid via Receipts (Rs.)')
                                             ->numeric()
                                             ->prefix('Rs.')
-                                            ->default(0),
+                                            ->disabled()
+                                            ->dehydrated(false)
+                                            ->helperText('Derived automatically from posted receipts in Take Payment.'),
                                         Forms\Components\DatePicker::make('reservation_date')
                                             ->label('Reservation Date')
                                             ->default(now())
@@ -387,8 +416,11 @@ class ProjectReservationResource extends Resource
                         'info' => 'Bank_Loan',
                     ]),
                 Tables\Columns\BadgeColumn::make('status')
+                    ->formatStateUsing(fn (?string $state): string => ProjectReservation::STATUSES[$state] ?? (string) $state)
+                    ->description(fn (ProjectReservation $record): ?string => $record->isBookingExpired() ? 'Hold expired' : null)
                     ->colors([
-                        'warning' => 'Pending',
+                        'warning' => fn (?string $state): bool => in_array($state, ['Booked_Pending_Advance', 'Pending'], true),
+                        'primary' => 'Advance_Paid',
                         'info' => 'Confirmed',
                         'success' => 'Settled',
                         'danger' => 'Cancelled',
@@ -416,7 +448,11 @@ class ProjectReservationResource extends Resource
                 Tables\Filters\SelectFilter::make('status')
                     ->options(ProjectReservation::STATUSES),
             ])
+            ->recordUrl(fn (ProjectReservation $record): string => static::getUrl('view', ['record' => $record]))
+            ->emptyStateHeading('No sales found')
+            ->emptyStateDescription('Use New Sale to book a lot for a customer in 4 guided steps.')
             ->actions([
+                Tables\Actions\ViewAction::make()->label('Open File'),
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\EditAction::make(),
                     Tables\Actions\Action::make('approve_discount')
@@ -546,9 +582,137 @@ class ProjectReservationResource extends Resource
             ]);
     }
 
+    public static function infolist(Infolist $infolist): Infolist
+    {
+        return $infolist
+            ->schema([
+                Infolists\Components\Section::make('Sale Progress')
+                    ->schema([
+                        Infolists\Components\ViewEntry::make('journey')
+                            ->hiddenLabel()
+                            ->view('filament.infolists.sale-journey-stepper'),
+                    ]),
+
+                Infolists\Components\Section::make('Financial Summary')
+                    ->columns(5)
+                    ->schema([
+                        Infolists\Components\TextEntry::make('net_selling_price')
+                            ->label('Net Price')
+                            ->money('LKR')
+                            ->weight('bold'),
+                        Infolists\Components\TextEntry::make('total_paid_effective')
+                            ->label('Total Paid')
+                            ->money('LKR')
+                            ->weight('bold')
+                            ->color('success'),
+                        Infolists\Components\TextEntry::make('balance_remaining')
+                            ->label('Balance Remaining')
+                            ->money('LKR')
+                            ->weight('bold')
+                            ->color(fn (ProjectReservation $record): string => $record->balance_remaining > 0 ? 'warning' : 'success'),
+                        Infolists\Components\TextEntry::make('next_due_summary')
+                            ->label('Next Due')
+                            ->state(function (ProjectReservation $record): string {
+                                if ($record->status === 'Settled') {
+                                    return 'Settled in full';
+                                }
+                                if ($schedule = $record->easyPaymentSchedule) {
+                                    $next = $schedule->repaymentEntries()
+                                        ->whereIn('status', ['Pending', 'Partial', 'Overdue'])
+                                        ->orderBy('instalment_number')
+                                        ->first();
+                                    if ($next) {
+                                        return ($next->due_date?->format('d M Y') ?? '—')
+                                            . ' • Rs. ' . number_format(max(0, (float) $next->scheduled_rental - (float) $next->total_paid), 0);
+                                    }
+                                }
+                                $dueDate = $record->status === 'Booked_Pending_Advance'
+                                    ? $record->down_payment_due_date
+                                    : ($record->full_payment_due_date ?? $record->down_payment_due_date);
+
+                                return $dueDate ? $dueDate->format('d M Y') : '—';
+                            }),
+                        Infolists\Components\TextEntry::make('arrears_summary')
+                            ->label('Arrears')
+                            ->state(function (ProjectReservation $record): string {
+                                $schedule = $record->easyPaymentSchedule;
+                                if (! $schedule) {
+                                    return $record->isBookingExpired() ? 'Hold expired' : 'None';
+                                }
+                                $overdue = (float) $schedule->repaymentEntries()
+                                    ->whereIn('status', ['Pending', 'Partial', 'Overdue'])
+                                    ->whereDate('due_date', '<', now()->toDateString())
+                                    ->get()
+                                    ->sum(fn ($e) => max(0, (float) $e->scheduled_rental - (float) $e->total_paid));
+
+                                return $overdue > 0 ? 'Rs. ' . number_format($overdue, 2) : 'Up to date';
+                            })
+                            ->badge()
+                            ->color(fn (string $state): string => str_starts_with($state, 'Rs.') || $state === 'Hold expired' ? 'danger' : 'success'),
+                    ]),
+
+                Infolists\Components\Section::make('Buyer & Lot Details')
+                    ->columns(4)
+                    ->schema([
+                        Infolists\Components\TextEntry::make('customer_name')
+                            ->label('Customer')
+                            ->weight('bold')
+                            ->url(fn (ProjectReservation $record): ?string => $record->customer_id && CustomerResource::canViewAny()
+                                ? CustomerResource::getUrl('view', ['record' => $record->customer_id])
+                                : null)
+                            ->color('primary'),
+                        Infolists\Components\TextEntry::make('customer_nic')
+                            ->label('NIC / Passport'),
+                        Infolists\Components\TextEntry::make('customer_phone')
+                            ->label('Phone'),
+                        Infolists\Components\TextEntry::make('salesOfficer.name')
+                            ->label('Sales Officer')
+                            ->placeholder('—'),
+                        Infolists\Components\TextEntry::make('project.name')
+                            ->label('Project')
+                            ->url(fn (ProjectReservation $record): ?string => $record->project_id && ProjectResource::canViewAny()
+                                ? ProjectResource::getUrl('view', ['record' => $record->project_id])
+                                : null),
+                        Infolists\Components\TextEntry::make('lot.lot_number')
+                            ->label('Lot #')
+                            ->badge(),
+                        Infolists\Components\TextEntry::make('land_extent')
+                            ->label('Extent')
+                            ->suffix(' Perches'),
+                        Infolists\Components\TextEntry::make('purchase_mode')
+                            ->label('Payment Plan')
+                            ->badge()
+                            ->formatStateUsing(fn (?string $state): string => ProjectReservation::PURCHASE_MODES[$state] ?? (string) $state),
+                        Infolists\Components\TextEntry::make('easyPaymentSchedule.loan_number')
+                            ->label('Loan Account #')
+                            ->placeholder('Not an EP loan')
+                            ->visible(fn (ProjectReservation $record): bool => $record->purchase_mode === 'Easy_Payment'),
+                        Infolists\Components\TextEntry::make('deedTransfer.deed_no')
+                            ->label('Deed Transfer')
+                            ->placeholder('Not started')
+                            ->url(fn (ProjectReservation $record): ?string => $record->deedTransfer && DeedTransferResource::canViewAny()
+                                ? DeedTransferResource::getUrl('edit', ['record' => $record->deedTransfer->id])
+                                : null)
+                            ->color('primary'),
+                        Infolists\Components\TextEntry::make('discount_amount')
+                            ->label('Discount')
+                            ->money('LKR')
+                            ->visible(fn (ProjectReservation $record): bool => (float) $record->discount_amount > 0),
+                        Infolists\Components\TextEntry::make('discount_approval_status')
+                            ->label('Discount Status')
+                            ->badge()
+                            ->visible(fn (ProjectReservation $record): bool => (float) $record->discount_amount > 0),
+                    ]),
+            ]);
+    }
+
     public static function getRelations(): array
     {
-        return [];
+        return [
+            RelationManagers\ReceiptsRelationManager::class,
+            RelationManagers\InstalmentsRelationManager::class,
+            RelationManagers\LettersRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
@@ -556,11 +720,12 @@ class ProjectReservationResource extends Resource
         return [
             'index' => Pages\ListProjectReservations::route('/'),
             'create' => Pages\CreateProjectReservation::route('/create'),
+            'view' => Pages\ViewProjectReservation::route('/{record}'),
             'edit' => Pages\EditProjectReservation::route('/{record}/edit'),
         ];
     }
 
-    protected static function recalculatePricing(Get $get, Set $set): void
+    public static function recalculatePricing(Get $get, Set $set): void
     {
         $calc = ReservationPricingCalculator::calculate(
             $get('land_extent'),

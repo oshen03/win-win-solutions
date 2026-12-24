@@ -22,7 +22,9 @@ class BrokerageCommissionResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-banknotes';
 
-    protected static ?string $navigationGroup = 'Real Estate Brokering';
+    protected static ?string $navigationGroup = 'Other Services';
+
+    protected static ?string $navigationLabel = 'Commissions';
 
     protected static ?int $navigationSort = 4;
 

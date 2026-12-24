@@ -11,7 +11,9 @@ interface RealEstateCalculatorsProps {
 
 type CalcTab = "stamp" | "ep" | "extent";
 
-export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProps) {
+export function RealEstateCalculators({
+  calculators,
+}: RealEstateCalculatorsProps) {
   const [activeTab, setActiveTab] = useState<CalcTab>("stamp");
 
   // 1. Stamp Duty Estimator
@@ -19,7 +21,8 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
   const parsedDeedValue = Math.max(0, Number(deedValue || 0));
   const tier1Limit = calculators.stampDutyTier1Limit || 100000;
   const tier1Tax =
-    Math.min(parsedDeedValue, tier1Limit) * ((calculators.stampDutyTier1Pct || 3.0) / 100);
+    Math.min(parsedDeedValue, tier1Limit) *
+    ((calculators.stampDutyTier1Pct || 3.0) / 100);
   const tier2Tax =
     Math.max(0, parsedDeedValue - tier1Limit) *
     ((calculators.stampDutyTier2Pct || 4.0) / 100);
@@ -64,53 +67,53 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
   const totalHectares = totalPerches / 395.3686;
 
   return (
-    <div className="rounded-2xl border border-line bg-canvas-surface p-6 shadow-card">
-      <div className="flex flex-wrap gap-2 border-b border-line pb-4">
+    <div className="rounded-3xl border border-black/10 bg-white p-5 shadow-sm sm:p-8">
+      <div className="flex flex-wrap gap-2 border-b border-black/10 pb-5">
         <button
           type="button"
           onClick={() => setActiveTab("stamp")}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-bold transition ${
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
             activeTab === "stamp"
-              ? "border-brand-red bg-brand-red text-white"
-              : "border-line bg-canvas text-ink-secondary hover:text-white"
+              ? "bg-[#0B0B0B] text-white"
+              : "bg-[#F6F6F5] text-[#525252] hover:bg-black/10 hover:text-[#0B0B0B]"
           }`}
         >
-          <Landmark className="h-4 w-4" />
-          <span>1. Sri Lanka Stamp Duty &amp; Legal</span>
+          <Landmark className="h-3.5 w-3.5" />
+          <span>Stamp Duty</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("ep")}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-bold transition ${
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
             activeTab === "ep"
-              ? "border-brand-red bg-brand-red text-white"
-              : "border-line bg-canvas text-ink-secondary hover:text-white"
+              ? "bg-[#0B0B0B] text-white"
+              : "bg-[#F6F6F5] text-[#525252] hover:bg-black/10 hover:text-[#0B0B0B]"
           }`}
         >
-          <Calculator className="h-4 w-4" />
-          <span>2. Easy Payment (EP) Loan Estimator</span>
+          <Calculator className="h-3.5 w-3.5" />
+          <span>Easy Payment</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("extent")}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-bold transition ${
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
             activeTab === "extent"
-              ? "border-brand-red bg-brand-red text-white"
-              : "border-line bg-canvas text-ink-secondary hover:text-white"
+              ? "bg-[#0B0B0B] text-white"
+              : "bg-[#F6F6F5] text-[#525252] hover:bg-black/10 hover:text-[#0B0B0B]"
           }`}
         >
-          <Compass className="h-4 w-4" />
-          <span>3. Land Extent Converter (A-R-P)</span>
+          <Compass className="h-3.5 w-3.5" />
+          <span>Land Extent (A-R-P)</span>
         </button>
       </div>
 
       {activeTab === "stamp" && (
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div>
-            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-ink-muted">
-              Deed / Property Consideration Value (LKR)
+            <label className="mb-2 block text-xs font-semibold text-[#0B0B0B]">
+              Deed / Property Value (LKR)
             </label>
             <input
               type="number"
@@ -118,29 +121,28 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
               step={10000}
               value={deedValue}
               onChange={(e) => setDeedValue(e.target.value)}
-              className="w-full rounded-lg border border-line bg-canvas px-4 py-3 text-base font-bold text-white focus:border-brand-red focus:outline-none"
+              className="input-light py-3 text-base font-bold"
             />
-            <p className="mt-2 text-xs text-ink-muted">
-              Formula: {calculators.stampDutyTier1Pct}% on first{" "}
-              {formatLkr(tier1Limit)} + {calculators.stampDutyTier2Pct}% on
-              remaining balance.
+            <p className="mt-2 text-xs text-[#525252]">
+              {calculators.stampDutyTier1Pct}% on first {formatLkr(tier1Limit)}{" "}
+              + {calculators.stampDutyTier2Pct}% on balance.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase tracking-wider text-ink-muted">
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
                 Stamp Duty Payable
               </p>
-              <p className="mt-1 font-heading text-2xl font-black text-brand-red">
+              <p className="mt-1.5 font-heading text-2xl font-black text-brand-red">
                 {formatLkr(totalStampDuty)}
               </p>
             </div>
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-                Est. Notary / Legal Fee ({calculators.defaultLegalFeePct}%)
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
+                Legal Fee Est. ({calculators.defaultLegalFeePct}%)
               </p>
-              <p className="mt-1 font-heading text-2xl font-black text-brand-gold">
+              <p className="mt-1.5 font-heading text-2xl font-black text-[#0B0B0B]">
                 {formatLkr(legalFeeEstimate)}
               </p>
             </div>
@@ -150,22 +152,22 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
 
       {activeTab === "ep" && (
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
-                Net Lot / Property Price (LKR)
+          <div className="grid grid-cols-2 gap-3.5">
+            <div className="col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
+                Property Price (LKR)
               </label>
               <input
                 type="number"
                 min={0}
                 value={epPropertyPrice}
                 onChange={(e) => setEpPropertyPrice(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm font-bold text-white"
+                className="input-light font-bold"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+              <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
                 Down Payment (%)
               </label>
               <input
@@ -174,29 +176,29 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
                 max={90}
                 value={epDownPct}
                 onChange={(e) => setEpDownPct(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white"
+                className="input-light"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+              <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
                 Tenure
               </label>
               <select
                 value={epTenureMonths}
                 onChange={(e) => setEpTenureMonths(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white"
+                className="input-light"
               >
-                <option value="12">12 Months (1 Year)</option>
-                <option value="24">24 Months (2 Years)</option>
-                <option value="36">36 Months (3 Years)</option>
-                <option value="48">48 Months (4 Years)</option>
-                <option value="60">60 Months (5 Years)</option>
+                <option value="12">12 Months</option>
+                <option value="24">24 Months</option>
+                <option value="36">36 Months</option>
+                <option value="48">48 Months</option>
+                <option value="60">60 Months</option>
               </select>
             </div>
 
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-muted">
+            <div className="col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
                 Annual Interest Rate (%)
               </label>
               <input
@@ -204,41 +206,41 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
                 step="0.5"
                 value={epRatePct}
                 onChange={(e) => setEpRatePct(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-white"
+                className="input-light"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase tracking-wider text-ink-muted">
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
                 Monthly Instalment
               </p>
-              <p className="mt-1 font-heading text-xl font-black text-emerald-400">
+              <p className="mt-1 font-heading text-lg font-black text-emerald-700 sm:text-xl">
                 {formatLkr(monthlyRental)}
               </p>
             </div>
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase tracking-wider text-ink-muted">
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
                 Down Payment ({dpPct}%)
               </p>
-              <p className="mt-1 font-heading text-xl font-black text-white">
+              <p className="mt-1 font-heading text-lg font-black text-[#0B0B0B] sm:text-xl">
                 {formatLkr(dpAmount)}
               </p>
             </div>
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase tracking-wider text-ink-muted">
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
                 Total Interest
               </p>
-              <p className="mt-1 font-heading text-lg font-bold text-brand-gold">
+              <p className="mt-1 font-heading text-base font-bold text-[#0B0B0B] sm:text-lg">
                 {formatLkr(totalInterest)}
               </p>
             </div>
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-                Total Instalments Payable
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
+                Total Payable
               </p>
-              <p className="mt-1 font-heading text-lg font-bold text-white">
+              <p className="mt-1 font-heading text-base font-bold text-brand-red sm:text-lg">
                 {formatLkr(totalPayable)}
               </p>
             </div>
@@ -248,9 +250,9 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
 
       {activeTab === "extent" && (
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase text-ink-muted">
+              <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
                 Acres
               </label>
               <input
@@ -259,11 +261,11 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
                 step="0.1"
                 value={acs}
                 onChange={(e) => setAcs(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm font-bold text-white"
+                className="input-light font-bold"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase text-ink-muted">
+              <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
                 Roods
               </label>
               <input
@@ -272,11 +274,11 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
                 step="0.1"
                 value={rds}
                 onChange={(e) => setRds(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm font-bold text-white"
+                className="input-light font-bold"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase text-ink-muted">
+              <label className="mb-1.5 block text-xs font-semibold text-[#0B0B0B]">
                 Perches
               </label>
               <input
@@ -285,33 +287,47 @@ export function RealEstateCalculators({ calculators }: RealEstateCalculatorsProp
                 step="0.1"
                 value={pcs}
                 onChange={(e) => setPcs(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm font-bold text-white"
+                className="input-light font-bold"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase text-ink-muted">Total Perches</p>
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
+                Total Perches
+              </p>
               <p className="mt-1 font-heading text-xl font-black text-brand-red">
                 {totalPerches.toFixed(2)} Pcs
               </p>
             </div>
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase text-ink-muted">Square Feet</p>
-              <p className="mt-1 font-heading text-xl font-black text-white">
-                {totalSqFt.toLocaleString("en-LK", { maximumFractionDigits: 1 })} Sq.ft
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
+                Square Feet
+              </p>
+              <p className="mt-1 font-heading text-xl font-black text-[#0B0B0B]">
+                {totalSqFt.toLocaleString("en-LK", {
+                  maximumFractionDigits: 1,
+                })}{" "}
+                ft²
               </p>
             </div>
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase text-ink-muted">Square Metres</p>
-              <p className="mt-1 font-heading text-lg font-bold text-brand-gold">
-                {totalSqMeters.toLocaleString("en-LK", { maximumFractionDigits: 1 })} m²
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
+                Square Metres
+              </p>
+              <p className="mt-1 font-heading text-lg font-bold text-[#0B0B0B]">
+                {totalSqMeters.toLocaleString("en-LK", {
+                  maximumFractionDigits: 1,
+                })}{" "}
+                m²
               </p>
             </div>
-            <div className="rounded-xl border border-line bg-canvas p-4">
-              <p className="text-[11px] uppercase text-ink-muted">Hectares</p>
-              <p className="mt-1 font-heading text-lg font-bold text-white">
+            <div className="rounded-2xl border border-black/10 bg-[#F6F6F5] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#525252]">
+                Hectares
+              </p>
+              <p className="mt-1 font-heading text-lg font-bold text-[#0B0B0B]">
                 {totalHectares.toFixed(4)} ha
               </p>
             </div>

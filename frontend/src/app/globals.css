@@ -5,12 +5,12 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #06080f;
-    color: #f0f4f8;
+    background-color: #ffffff;
+    color: #0b0b0b;
   }
 
   body {
-    @apply bg-canvas text-ink-primary font-sans antialiased overflow-x-hidden;
+    @apply bg-white text-[#0B0B0B] font-sans antialiased overflow-x-hidden;
   }
 
   h1,
@@ -25,43 +25,58 @@
 
 @layer components {
   .gradient-text {
-    background: linear-gradient(135deg, #e53935 0%, #ffb300 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    @apply text-brand-red;
   }
 
   .glass-card {
-    @apply bg-canvas-surface/90 border border-line rounded-2xl shadow-card backdrop-blur-md;
+    @apply bg-white border border-black/10 rounded-2xl shadow-sm;
   }
 
+  .input-light {
+    @apply w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-[#0B0B0B] placeholder:text-[#737373] transition focus:border-brand-red focus:outline-none focus:ring-2 focus:ring-brand-red/15;
+  }
+
+  /* Unified Editorial Light Pill Buttons */
+  .btn-pill-red {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand-red px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-redDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2;
+  }
+
+  .btn-pill-dark {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#0B0B0B] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B0B0B] focus-visible:ring-offset-2;
+  }
+
+  .btn-pill-light {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-black/15 bg-white/90 px-6 py-3 text-sm font-semibold text-[#0B0B0B] shadow-sm backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-black/30 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B0B0B] focus-visible:ring-offset-2;
+  }
+
+  /* Legacy aliases mapped to the unified editorial light system */
   .btn-crimson {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-br from-brand-red to-brand-redDeep px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:from-[#f44336] hover:to-brand-redDark hover:shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand-red px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-redDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2;
   }
 
   .btn-outline-crimson {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-brand-red/70 bg-transparent px-5 py-2.5 text-sm font-semibold text-brand-red transition-all duration-200 hover:bg-brand-red hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-brand-red/60 bg-white px-5 py-2.5 text-sm font-semibold text-brand-red transition-all duration-200 hover:bg-brand-red hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red;
   }
 
   .btn-ghost-dark {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-canvas-elevated/60 px-5 py-2.5 text-sm font-semibold text-ink-secondary transition-all duration-200 hover:border-brand-red/50 hover:text-white;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-black/15 bg-white px-5 py-2.5 text-sm font-semibold text-[#0B0B0B] transition-all duration-200 hover:border-black/30 hover:bg-[#F6F6F5];
+  }
+
+  .editorial-eyebrow {
+    @apply inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-red;
+  }
+
+  .editorial-eyebrow::before {
+    content: "";
+    @apply h-1.5 w-1.5 rounded-full bg-brand-red;
   }
 
   .section-eyebrow {
-    @apply inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.2em] text-brand-red;
+    @apply inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-red;
   }
 
   .section-eyebrow::before {
     content: "";
-    @apply h-0.5 w-5 rounded-full bg-brand-red;
+    @apply h-1.5 w-1.5 rounded-full bg-brand-red;
   }
-}
-
-.hero-grid-pattern {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, black, transparent);
-  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, black, transparent);
 }

@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\CustomerResource\Pages;
 
+use App\Filament\Pages\TakePaymentPage;
 use App\Filament\Resources\CustomerResource;
+use App\Filament\Resources\PaymentReceiptResource;
+use App\Filament\Resources\ProjectReservationResource;
 use App\Models\Customer;
 use Filament\Actions;
 use Filament\Forms;
@@ -17,8 +20,26 @@ class ViewCustomer extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('new_sale')
+                ->label('New Sale')
+                ->icon('heroicon-o-plus-circle')
+                ->color('primary')
+                ->visible(fn (): bool => ProjectReservationResource::canCreate())
+                ->url(fn (): string => ProjectReservationResource::getUrl('create', [
+                    'customer_id' => $this->getRecord()->getKey(),
+                ])),
+
+            Actions\Action::make('take_payment')
+                ->label('Take Payment')
+                ->icon('heroicon-o-banknotes')
+                ->color('success')
+                ->visible(fn (): bool => PaymentReceiptResource::canCreate())
+                ->url(fn (): string => TakePaymentPage::getUrl([
+                    'customer_id' => $this->getRecord()->getKey(),
+                ])),
+
             Actions\Action::make('portal_access')
-                ->label('Enable / Reset Portal Access')
+                ->label('Portal Access')
                 ->icon('heroicon-o-shield-check')
                 ->color('info')
                 ->form(fn (): array => [
@@ -41,6 +62,7 @@ class ViewCustomer extends ViewRecord
                     $record->update($updates);
                     Notification::make()->title('Customer Portal Access Updated')->success()->send();
                 }),
+
             Actions\EditAction::make(),
         ];
     }

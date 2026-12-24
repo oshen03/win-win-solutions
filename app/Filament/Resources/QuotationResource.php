@@ -187,7 +187,24 @@ class QuotationResource extends Resource
                     }),
             ])
             ->defaultSort('id', 'desc')
+            ->emptyStateHeading('No BOQ quotations yet')
+            ->emptyStateDescription('Create a quotation from the BOQ Rate Library, send it to the client, and convert approved quotes to a Service Contract.')
             ->actions([
+                Tables\Actions\Action::make('mark_sent')
+                    ->label('Send to Client')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->color('warning')
+                    ->visible(fn (Quotation $record): bool => $record->status === 'Draft')
+                    ->action(function (Quotation $record): void {
+                        $record->update(['status' => 'Sent']);
+                        Notification::make()->title("Quotation {$record->quotation_no} marked Sent")->success()->send();
+                    }),
+                Tables\Actions\Action::make('open_contract')
+                    ->label('Open Contract')
+                    ->icon('heroicon-o-folder-open')
+                    ->color('primary')
+                    ->visible(fn (Quotation $record): bool => $record->status === 'Converted' && $record->serviceContract()->exists())
+                    ->url(fn (Quotation $record): string => ServiceContractResource::getUrl('view', ['record' => $record->serviceContract->id])),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\Action::make('download_pdf')
                     ->label('Download BOQ PDF')

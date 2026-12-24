@@ -5,17 +5,18 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes - Win Win Solutions Web Portal
+| Web Routes - Win Win Solutions Backend (Headless API & Filament ERP)
 |--------------------------------------------------------------------------
+|
+| Public customer-facing pages are served by the Next.js frontend.
+| Legacy public Blade pages and unlogged POST /inquiry have been retired.
+|
 */
 
-Route::get('/', [PublicPortalController::class, 'index'])->name('home');
-Route::get('/properties', [PublicPortalController::class, 'properties'])->name('properties.index');
-Route::get('/properties/{slug}', [PublicPortalController::class, 'propertyDetail'])->name('properties.show');
-Route::get('/projects', [PublicPortalController::class, 'projects'])->name('projects.index');
-Route::get('/projects/{code}', [PublicPortalController::class, 'projectDetail'])->name('projects.show');
-Route::post('/inquiry', [PublicPortalController::class, 'submitInquiry'])->name('inquiry.submit');
+Route::redirect('/', '/admin')->name('home');
 
-// Public / Demo Report Downloads
-Route::get('/projects/{project}/download-pdf', [PublicPortalController::class, 'downloadPdf'])->name('projects.download-pdf');
-Route::get('/projects/{project}/download-excel', [PublicPortalController::class, 'downloadExcel'])->name('projects.download-excel');
+// Internal authenticated project PDF/Excel downloads only
+Route::middleware('auth')->group(function (): void {
+    Route::get('/projects/{project}/download-pdf', [PublicPortalController::class, 'downloadPdf'])->name('projects.download-pdf');
+    Route::get('/projects/{project}/download-excel', [PublicPortalController::class, 'downloadExcel'])->name('projects.download-excel');
+});

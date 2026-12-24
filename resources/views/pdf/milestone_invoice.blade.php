@@ -16,15 +16,13 @@
     </style>
 </head>
 <body>
-    <div class="header">
-        <div class="brand">WIN WIN SOLUTIONS (PVT) LTD</div>
-        <div style="font-size: 9px; color: #4b5563;">Construction &amp; Engineering Milestone Tax/Commercial Invoice &bull; PV 00357665</div>
-        <div style="margin-top: 6px;">
-            <strong>Invoice No:</strong> {{ $milestone->invoice_no }} &nbsp;|&nbsp;
-            <strong>Date:</strong> {{ ($milestone->invoiced_at ?? now())->format('d M Y') }} &nbsp;|&nbsp;
-            <strong>Job Ref:</strong> {{ $contract?->contract_no }}
-        </div>
-    </div>
+    @include('pdf.partials.letterhead', [
+        'subtitle' => 'Construction & Engineering Milestone Tax/Commercial Invoice',
+        'rightContent' => '<div style="font-size: 12px; font-weight: bold; color: #111827;">STAGE INVOICE</div>'
+            . '<div><strong>Invoice No:</strong> ' . e($milestone->invoice_no) . '</div>'
+            . '<div><strong>Date:</strong> ' . e(($milestone->invoiced_at ?? now())->format('d M Y')) . '</div>'
+            . '<div><strong>Job Ref:</strong> ' . e($contract?->contract_no) . '</div>',
+    ])
 
     <table>
         <tr>

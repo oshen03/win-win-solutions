@@ -22,6 +22,10 @@ class StoreInquiryRequest extends FormRequest
             'customerPhone' => $this->input('customerPhone', $this->input('customer_phone')),
             'customerEmail' => $this->input('customerEmail', $this->input('customer_email')),
             'propertyId' => $this->input('propertyId', $this->input('property_id')),
+            'privacy_acknowledged' => $this->input('privacy_acknowledged', $this->input('privacyAcknowledged')),
+            'marketing_consent' => $this->input('marketing_consent', $this->input('marketingConsent', false)),
+            'privacy_policy_version' => $this->input('privacy_policy_version', $this->input('privacyPolicyVersion')),
+            'form_source' => $this->input('form_source', $this->input('formSource', 'property_inquiry')),
         ]);
     }
 
@@ -37,6 +41,10 @@ class StoreInquiryRequest extends FormRequest
             'propertyId' => ['nullable', 'integer', 'exists:brokerage_properties,id'],
             'budget' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'privacy_acknowledged' => ['required', 'accepted'],
+            'marketing_consent' => ['sometimes', 'boolean'],
+            'privacy_policy_version' => ['nullable', 'string', 'max:32'],
+            'form_source' => ['nullable', 'in:property_inquiry,lot_reservation'],
         ];
     }
 
@@ -51,6 +59,8 @@ class StoreInquiryRequest extends FormRequest
             'customerEmail.email' => 'Please provide a valid email address.',
             'propertyId.exists' => 'The selected property could not be found.',
             'budget.numeric' => 'Budget must be a valid numeric value in LKR.',
+            'privacy_acknowledged.required' => 'Please acknowledge the Privacy Policy before submitting.',
+            'privacy_acknowledged.accepted' => 'Please acknowledge the Privacy Policy before submitting.',
         ];
     }
 
@@ -70,6 +80,24 @@ class StoreInquiryRequest extends FormRequest
             'property_id' => $validated['propertyId'] ?? null,
             'budget' => $validated['budget'] ?? null,
             'notes' => $validated['notes'] ?? null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toConsentData(): array
+    {
+        $validated = $this->validated();
+
+        return [
+            'form_source' => $validated['form_source'] ?? 'property_inquiry',
+            'full_name' => $validated['customerName'],
+            'email' => $validated['customerEmail'] ?? null,
+            'phone' => $validated['customerPhone'],
+            'privacy_acknowledged' => true,
+            'marketing_consent' => (bool) ($validated['marketing_consent'] ?? false),
+            'policy_version' => $validated['privacy_policy_version'] ?? null,
         ];
     }
 }

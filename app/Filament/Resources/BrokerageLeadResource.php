@@ -18,7 +18,9 @@ class BrokerageLeadResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-user-group';
 
-    protected static ?string $navigationGroup = 'Real Estate Brokering';
+    protected static ?string $navigationGroup = 'Other Services';
+
+    protected static ?string $navigationLabel = 'Brokerage Leads';
 
     protected static ?int $navigationSort = 2;
 
@@ -154,9 +156,9 @@ class BrokerageLeadResource extends Resource
                     ->label('Assigned Agent')
                     ->relationship('assignedTo', 'name'),
             ])
+            ->emptyStateHeading('No buyer leads yet')
+            ->emptyStateDescription('Website inquiries and walk-in buyer leads appear here. Convert qualified leads to Customers and schedule site visits.')
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
                 Tables\Actions\Action::make('convert_to_customer')
                     ->label('Convert to Customer')
                     ->icon('heroicon-o-user-plus')
@@ -164,6 +166,22 @@ class BrokerageLeadResource extends Resource
                     ->visible(fn (BrokerageLead $record): bool => $record->customer_id === null)
                     ->form(fn (BrokerageLead $record): array => static::getConvertToCustomerForm($record))
                     ->action(fn (BrokerageLead $record, array $data) => static::convertLeadToCustomer($record, $data)),
+                Tables\Actions\Action::make('start_new_sale')
+                    ->label('New Sale')
+                    ->icon('heroicon-o-plus-circle')
+                    ->color('primary')
+                    ->visible(fn (BrokerageLead $record): bool => $record->customer_id !== null && ProjectReservationResource::canCreate())
+                    ->url(fn (BrokerageLead $record): string => ProjectReservationResource::getUrl('create', ['customer_id' => $record->customer_id])),
+                Tables\Actions\Action::make('schedule_visit')
+                    ->label('Site Visit')
+                    ->icon('heroicon-o-eye')
+                    ->color('info')
+                    ->visible(fn (BrokerageLead $record): bool => ! in_array($record->stage, ['Closed - Deal Won', 'Lost'], true) && BrokerageInspectionResource::canCreate())
+                    ->url(fn (BrokerageLead $record): string => BrokerageInspectionResource::getUrl('create', array_filter([
+                        'lead_id' => $record->id,
+                        'property_id' => $record->property_id,
+                    ]))),
+                Tables\Actions\EditAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

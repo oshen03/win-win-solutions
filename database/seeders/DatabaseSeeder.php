@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             BoqRateSeeder::class,
             PropertyAdSeeder::class,
             RebsErpSeeder::class,
+            StaffHrSeeder::class,
         ]);
     }
 }

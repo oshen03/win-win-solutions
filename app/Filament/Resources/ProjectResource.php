@@ -17,6 +17,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class ProjectResource extends Resource
 {
@@ -24,13 +25,43 @@ class ProjectResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-building-office-2';
 
-    protected static ?string $navigationGroup = 'Land Development ERP';
+    protected static ?string $navigationGroup = 'Projects';
 
-    protected static ?string $navigationLabel = 'Lands & Projects';
+    protected static ?string $navigationLabel = 'Projects';
+
+    protected static ?string $modelLabel = 'Project';
+
+    protected static ?string $pluralModelLabel = 'Projects';
 
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'code', 'location', 'district', 'deed_number', 'plan_number'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var Project $record */
+        return array_filter([
+            'Code' => $record->code,
+            'Location' => $record->location,
+            'Status' => str_replace('_', ' ', (string) $record->status),
+        ]);
+    }
+
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return static::getUrl('view', ['record' => $record]);
+    }
 
     public static function form(Form $form): Form
     {
@@ -576,7 +607,8 @@ class ProjectResource extends Resource
                                             ->defaultItems(0),
                                     ]),
 
-                                Forms\Components\Section::make('Multi-Tier Sign-Off & Approval Status')
+                                Forms\Components\Section::make('Approval & Stage Status (Managed in Stage Workspace)')
+                                    ->description('Project stages and approvals are updated via role-gated actions on the Project Workspace.')
                                     ->columns(2)
                                     ->schema([
                                         Forms\Components\Select::make('approval_stage')
@@ -589,20 +621,14 @@ class ProjectResource extends Resource
                                                 'Director Approved' => 'Director Final Approval',
                                             ])
                                             ->default('Draft')
-                                            ->required(),
-                                        Forms\Components\Select::make('status')
-                                            ->label('Project Operational Status')
-                                            ->options([
-                                                'Draft' => 'Draft',
-                                                'Pending Approval' => 'Pending Approval',
-                                                'Approved' => 'Approved',
-                                                'In Development' => 'In Development',
-                                                'Selling' => 'Selling',
-                                                'Completed' => 'Completed',
-                                                'Archived' => 'Archived',
-                                            ])
-                                            ->default('Draft')
-                                            ->required(),
+                                            ->disabled()
+                                            ->dehydrated(false),
+                                        Forms\Components\Select::make('lifecycle_stage')
+                                            ->label('Current Lifecycle Stage')
+                                            ->options(Project::STAGES)
+                                            ->default('Land_Found')
+                                            ->disabled()
+                                            ->dehydrated(false),
                                     ]),
                             ]),
 
@@ -639,65 +665,22 @@ class ProjectResource extends Resource
                                             ->readOnly(),
                                     ]),
 
-                                Forms\Components\Section::make('Subdivided Lots / Blocks Inventory')
-                                    ->collapsible()
+                                Forms\Components\Section::make('Subdivided Lots (Managed in Block-Out Plans)')
+                                    ->description('Lots have a single source of truth inside Block-Out Plans, and lot availability updates automatically from Sales.')
                                     ->schema([
-                                        Forms\Components\Repeater::make('lots')
-                                            ->relationship('lots')
-                                            ->columns(6)
-                                            ->schema([
-                                                Forms\Components\TextInput::make('lot_number')
-                                                    ->label('Lot / Block #')
-                                                    ->required(),
-                                                Forms\Components\TextInput::make('extent_pcs')
-                                                    ->label('Extent (Pcs)')
-                                                    ->numeric()
-                                                    ->required()
-                                                    ->live(onBlur: true)
-                                                    ->afterStateUpdated(function (Get $get, Set $set, $state): void {
-                                                        $perchPrice = (float) $get('price_per_perch');
-                                                        $extent = (float) ($state ?? 0);
-                                                        if ($extent > 0 && $perchPrice > 0) {
-                                                            $set('total_price', round($extent * $perchPrice, 2));
-                                                        }
-                                                    }),
-                                                Forms\Components\TextInput::make('price_per_perch')
-                                                    ->label('Price / Perch (Rs.)')
-                                                    ->numeric()
-                                                    ->prefix('Rs.')
-                                                    ->required()
-                                                    ->live(onBlur: true)
-                                                    ->afterStateUpdated(function (Get $get, Set $set, $state): void {
-                                                        $extent = (float) $get('extent_pcs');
-                                                        $rate = (float) ($state ?? 0);
-                                                        if ($rate > 0 && $extent > 0) {
-                                                            $set('total_price', round($rate * $extent, 2));
-                                                        }
-                                                    }),
-                                                Forms\Components\TextInput::make('total_price')
-                                                    ->label('Total Price (Rs.)')
-                                                    ->numeric()
-                                                    ->prefix('Rs.')
-                                                    ->required(),
-                                                Forms\Components\Select::make('status')
-                                                    ->label('Status')
-                                                    ->options([
-                                                        'Available' => 'Available',
-                                                        'Reserved' => 'Reserved',
-                                                        'Sold' => 'Sold',
-                                                    ])
-                                                    ->default('Available')
-                                                    ->required(),
-                                                Forms\Components\Select::make('sales_method')
-                                                    ->label('Method')
-                                                    ->options([
-                                                        'Outright' => 'Outright',
-                                                        'Bank Loan' => 'Bank Loan',
-                                                        'Easy Payment' => 'Easy Payment',
-                                                    ])
-                                                    ->nullable(),
-                                            ])
-                                            ->defaultItems(0),
+                                        Forms\Components\Placeholder::make('lots_summary')
+                                            ->label('Current Subdivided Lots')
+                                            ->content(function (?Project $record): string {
+                                                if (! $record) {
+                                                    return 'Save the project first, then add subdivided lots via Block-Out Plan in Stage 5.';
+                                                }
+                                                $total = $record->lots()->count();
+                                                $avail = $record->lots()->where('status', 'Available')->count();
+                                                $res = $record->lots()->where('status', 'Reserved')->count();
+                                                $sold = $record->lots()->where('status', 'Sold')->count();
+
+                                                return "{$total} Total Lots — {$avail} Available • {$res} Reserved • {$sold} Sold. Open Block-Out Plan or Stage 6 Lot Grid to manage.";
+                                            }),
                                     ]),
                             ]),
 
@@ -792,15 +775,20 @@ class ProjectResource extends Resource
                         'primary' => 'Branch Manager',
                         'success' => 'Director Approved',
                     ]),
-                Tables\Columns\BadgeColumn::make('status')
-                    ->label('Status')
+                Tables\Columns\BadgeColumn::make('lifecycle_stage')
+                    ->label('Stage')
+                    ->formatStateUsing(fn (?string $state): string => Project::STAGES[$state] ?? (string) $state)
                     ->colors([
-                        'secondary' => 'Draft',
-                        'warning' => 'Pending Approval',
-                        'success' => fn ($state) => in_array($state, ['Approved', 'Selling', 'Completed']),
-                        'primary' => 'In Development',
+                        'gray' => 'Land_Found',
+                        'warning' => fn ($state) => in_array($state, ['Feasibility', 'Approval'], true),
+                        'info' => 'Buying_Land',
+                        'primary' => 'Developing',
+                        'success' => fn ($state) => in_array($state, ['Selling', 'Closed'], true),
                     ]),
             ])
+            ->recordUrl(fn (Project $record): string => static::getUrl('view', ['record' => $record]))
+            ->emptyStateHeading('No land projects in this stage')
+            ->emptyStateDescription('Start by adding a New Project or capturing a Land Lead from the field.')
             ->filters([
                 Tables\Filters\SelectFilter::make('branch')
                     ->options([
@@ -809,6 +797,9 @@ class ProjectResource extends Resource
                         'Colombo' => 'Head Office / Colombo',
                         'Kurunegala' => 'Kurunegala Branch',
                     ]),
+                Tables\Filters\SelectFilter::make('lifecycle_stage')
+                    ->label('Stage')
+                    ->options(Project::STAGES),
                 Tables\Filters\SelectFilter::make('approval_stage')
                     ->options([
                         'Draft' => 'Draft',
@@ -817,14 +808,13 @@ class ProjectResource extends Resource
                         'Branch Manager' => 'Branch Manager',
                         'Director Approved' => 'Director Approved',
                     ]),
-                Tables\Filters\SelectFilter::make('status'),
             ])
             ->actions([
+                Tables\Actions\ViewAction::make()->label('Workspace'),
                 Tables\Actions\ActionGroup::make([
-                    Tables\Actions\ViewAction::make(),
-                    Tables\Actions\EditAction::make(),
+                    Tables\Actions\EditAction::make()->label('Full Details'),
                     Tables\Actions\Action::make('feasibility')
-                        ->label('5-Tab Feasibility & Variance')
+                        ->label('Feasibility')
                         ->icon('heroicon-o-chart-bar')
                         ->color('primary')
                         ->url(fn (Project $record): string => static::getUrl('feasibility', ['record' => $record])),

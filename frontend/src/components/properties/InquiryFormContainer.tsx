@@ -7,6 +7,7 @@ import {
   ApiValidationError,
   submitInquiry,
 } from "@/lib/api";
+import { PRIVACY_POLICY_VERSION } from "@/lib/privacy";
 import {
   InquiryFormPresenter,
   type InquiryFormValues,
@@ -29,6 +30,8 @@ export function InquiryFormContainer({
     customerEmail: "",
     budget: defaultBudget ? String(Math.round(defaultBudget)) : "",
     notes: "",
+    privacyAcknowledged: false,
+    marketingConsent: false,
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -36,12 +39,22 @@ export function InquiryFormContainer({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleChange = (field: keyof InquiryFormValues, value: string) => {
+  const handleChange = <K extends keyof InquiryFormValues>(
+    field: K,
+    value: InquiryFormValues[K],
+  ) => {
     setValues((prev) => ({ ...prev, [field]: value }));
     if (fieldErrors[field]) {
       setFieldErrors((prev) => {
         const next = { ...prev };
         delete next[field];
+        return next;
+      });
+    }
+    if (field === "privacyAcknowledged" && fieldErrors.privacy_acknowledged) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next.privacy_acknowledged;
         return next;
       });
     }
@@ -63,6 +76,11 @@ export function InquiryFormContainer({
     }
     if (values.budget.trim() && Number.isNaN(Number(values.budget))) {
       errors.budget = ["Budget must be a valid numeric value in LKR."];
+    }
+    if (!values.privacyAcknowledged) {
+      errors.privacy_acknowledged = [
+        "Please acknowledge the Privacy Policy before submitting.",
+      ];
     }
     return errors;
   };
@@ -89,6 +107,10 @@ export function InquiryFormContainer({
         propertyId,
         budget: values.budget.trim() ? Number(values.budget) : undefined,
         notes: values.notes.trim() || undefined,
+        formSource: "property_inquiry",
+        privacyAcknowledged: values.privacyAcknowledged,
+        marketingConsent: values.marketingConsent,
+        privacyPolicyVersion: PRIVACY_POLICY_VERSION,
       });
 
       setSuccessMessage(response.message);
@@ -98,6 +120,8 @@ export function InquiryFormContainer({
         customerEmail: "",
         budget: defaultBudget ? String(Math.round(defaultBudget)) : "",
         notes: "",
+        privacyAcknowledged: false,
+        marketingConsent: false,
       });
     } catch (error) {
       if (error instanceof ApiValidationError) {

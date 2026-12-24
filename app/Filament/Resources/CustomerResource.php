@@ -13,6 +13,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 
 class CustomerResource extends Resource
@@ -21,181 +22,199 @@ class CustomerResource extends Resource
 
     protected static ?string $slug = 'customers';
 
-    protected static ?string $navigationIcon = 'heroicon-o-identification';
+    protected static ?string $navigationIcon = 'heroicon-o-user-group';
 
-    protected static ?string $navigationGroup = 'Sales & Settlements';
+    protected static ?string $navigationGroup = 'Sell';
 
-    protected static ?string $navigationLabel = 'Customer Master (CRM)';
+    protected static ?string $navigationLabel = 'Customers';
 
-    protected static ?int $navigationSort = 0;
+    protected static ?string $modelLabel = 'Customer';
+
+    protected static ?string $pluralModelLabel = 'Customers';
+
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'full_name';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['customer_code', 'full_name', 'nic_or_passport', 'phone_primary', 'phone_secondary', 'email'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var Customer $record */
+        return "{$record->full_name} ({$record->customer_code})";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var Customer $record */
+        return array_filter([
+            'NIC' => $record->nic_or_passport,
+            'Phone' => $record->phone_primary,
+            'Status' => str_replace('_', ' ', (string) $record->status),
+        ]);
+    }
+
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return static::getUrl('view', ['record' => $record]);
+    }
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Forms\Components\Tabs::make('Customer CRM & KYC')
-                    ->tabs([
-                        Forms\Components\Tabs\Tab::make('1. Personal & Contact')
-                            ->icon('heroicon-o-user')
-                            ->schema([
-                                Forms\Components\Section::make('Identity Details')
-                                    ->columns(3)
-                                    ->schema([
-                                        Forms\Components\TextInput::make('customer_code')
-                                            ->label('Customer Code')
-                                            ->default(fn () => Customer::generateNextCode())
-                                            ->required()
-                                            ->unique(ignoreRecord: true),
-                                        Forms\Components\Select::make('title')
-                                            ->options(Customer::TITLES)
-                                            ->default('Mr')
-                                            ->required(),
-                                        Forms\Components\TextInput::make('nic_or_passport')
-                                            ->label('NIC / Passport No')
-                                            ->required()
-                                            ->unique(ignoreRecord: true),
-                                        Forms\Components\TextInput::make('full_name')
-                                            ->label('Full Name')
-                                            ->required()
-                                            ->columnSpan(2),
-                                        Forms\Components\TextInput::make('name_with_initials')
-                                            ->label('Name with Initials'),
-                                        Forms\Components\TextInput::make('tin_number')
-                                            ->label('TIN Number'),
-                                        Forms\Components\DatePicker::make('date_of_birth')
-                                            ->label('Date of Birth'),
-                                    ]),
+                Forms\Components\Section::make('Essential Customer Details')
+                    ->description('Only the core details are needed to register a customer and start a sale.')
+                    ->columns(3)
+                    ->schema([
+                        Forms\Components\Select::make('title')
+                            ->options(Customer::TITLES)
+                            ->default('Mr')
+                            ->required(),
+                        Forms\Components\TextInput::make('full_name')
+                            ->label('Full Name')
+                            ->required()
+                            ->columnSpan(2),
+                        Forms\Components\TextInput::make('nic_or_passport')
+                            ->label('NIC / Passport No')
+                            ->required()
+                            ->unique(ignoreRecord: true),
+                        Forms\Components\TextInput::make('phone_primary')
+                            ->label('Primary Phone')
+                            ->tel()
+                            ->required(),
+                        Forms\Components\TextInput::make('email')
+                            ->label('Email Address')
+                            ->email(),
+                        Forms\Components\Textarea::make('permanent_address')
+                            ->label('Permanent Address')
+                            ->required()
+                            ->rows(2)
+                            ->columnSpan(2),
+                        Forms\Components\TextInput::make('customer_code')
+                            ->label('Customer Code')
+                            ->default(fn () => Customer::generateNextCode())
+                            ->required()
+                            ->unique(ignoreRecord: true),
+                    ]),
 
-                                Forms\Components\Section::make('Contact & Address')
-                                    ->columns(3)
-                                    ->schema([
-                                        Forms\Components\TextInput::make('phone_primary')
-                                            ->label('Primary Phone')
-                                            ->tel()
-                                            ->required(),
-                                        Forms\Components\TextInput::make('phone_secondary')
-                                            ->label('Secondary Phone')
-                                            ->tel(),
-                                        Forms\Components\TextInput::make('phone_whatsapp')
-                                            ->label('WhatsApp Number')
-                                            ->tel(),
-                                        Forms\Components\TextInput::make('email')
-                                            ->label('Email Address')
-                                            ->email(),
-                                        Forms\Components\Select::make('district_id')
-                                            ->label('District')
-                                            ->relationship('district', 'name')
-                                            ->searchable()
-                                            ->preload(),
-                                        Forms\Components\TextInput::make('city')
-                                            ->label('City / Town'),
-                                        Forms\Components\Textarea::make('permanent_address')
-                                            ->label('Permanent Address')
-                                            ->required()
-                                            ->rows(2)
-                                            ->columnSpan(2),
-                                        Forms\Components\Textarea::make('correspondence_address')
-                                            ->label('Correspondence Address')
-                                            ->rows(2),
-                                    ]),
+                Forms\Components\Section::make('More Details (Employment, Co-Buyer, KYC & Notes)')
+                    ->description('Optional profile, joint buyer, KYC documents, and CRM classification.')
+                    ->collapsed()
+                    ->collapsible()
+                    ->schema([
+                        Forms\Components\Grid::make(3)
+                            ->schema([
+                                Forms\Components\TextInput::make('name_with_initials')
+                                    ->label('Name with Initials'),
+                                Forms\Components\TextInput::make('tin_number')
+                                    ->label('TIN Number'),
+                                Forms\Components\DatePicker::make('date_of_birth')
+                                    ->label('Date of Birth'),
+                                Forms\Components\TextInput::make('phone_secondary')
+                                    ->label('Secondary Phone')
+                                    ->tel(),
+                                Forms\Components\TextInput::make('phone_whatsapp')
+                                    ->label('WhatsApp Number')
+                                    ->tel(),
+                                Forms\Components\Select::make('district_id')
+                                    ->label('District')
+                                    ->relationship('district', 'name')
+                                    ->searchable()
+                                    ->preload(),
+                                Forms\Components\TextInput::make('city')
+                                    ->label('City / Town'),
+                                Forms\Components\Textarea::make('correspondence_address')
+                                    ->label('Correspondence Address')
+                                    ->rows(2)
+                                    ->columnSpan(2),
                             ]),
 
-                        Forms\Components\Tabs\Tab::make('2. Employment & Co-Buyer')
-                            ->icon('heroicon-o-briefcase')
+                        Forms\Components\Fieldset::make('Employment & Joint Buyer')
+                            ->columns(3)
                             ->schema([
-                                Forms\Components\Section::make('Financial & Employment Profile')
-                                    ->columns(3)
-                                    ->schema([
-                                        Forms\Components\TextInput::make('occupation')
-                                            ->label('Occupation / Profession'),
-                                        Forms\Components\TextInput::make('employer_name')
-                                            ->label('Employer / Business Name'),
-                                        Forms\Components\TextInput::make('monthly_income')
-                                            ->label('Monthly Income (LKR)')
-                                            ->numeric()
-                                            ->prefix('Rs.'),
-                                    ]),
-
-                                Forms\Components\Section::make('Joint Buyer / Nominee')
-                                    ->columns(4)
-                                    ->schema([
-                                        Forms\Components\TextInput::make('co_buyer_name')
-                                            ->label('Co-Buyer / Nominee Name'),
-                                        Forms\Components\TextInput::make('co_buyer_nic')
-                                            ->label('Co-Buyer NIC'),
-                                        Forms\Components\TextInput::make('co_buyer_phone')
-                                            ->label('Co-Buyer Phone')
-                                            ->tel(),
-                                        Forms\Components\TextInput::make('co_buyer_relationship')
-                                            ->label('Relationship'),
-                                    ]),
+                                Forms\Components\TextInput::make('occupation')
+                                    ->label('Occupation / Profession'),
+                                Forms\Components\TextInput::make('employer_name')
+                                    ->label('Employer / Business Name'),
+                                Forms\Components\TextInput::make('monthly_income')
+                                    ->label('Monthly Income (LKR)')
+                                    ->numeric()
+                                    ->prefix('Rs.'),
+                                Forms\Components\TextInput::make('co_buyer_name')
+                                    ->label('Co-Buyer / Nominee Name'),
+                                Forms\Components\TextInput::make('co_buyer_nic')
+                                    ->label('Co-Buyer NIC'),
+                                Forms\Components\TextInput::make('co_buyer_phone')
+                                    ->label('Co-Buyer Phone')
+                                    ->tel(),
+                                Forms\Components\TextInput::make('co_buyer_relationship')
+                                    ->label('Relationship'),
                             ]),
 
-                        Forms\Components\Tabs\Tab::make('3. KYC Documents')
-                            ->icon('heroicon-o-shield-check')
+                        Forms\Components\Fieldset::make('KYC Verification Vault')
+                            ->columns(3)
                             ->schema([
-                                Forms\Components\Section::make('KYC Verification Vault')
-                                    ->columns(3)
-                                    ->schema([
-                                        Forms\Components\FileUpload::make('nic_front_path')
-                                            ->label('NIC / Passport Front')
-                                            ->disk('public')
-                                            ->directory('customers/kyc')
-                                            ->image()
-                                            ->imagePreviewHeight('150')
-                                            ->openable()
-                                            ->downloadable(),
-                                        Forms\Components\FileUpload::make('nic_back_path')
-                                            ->label('NIC Back')
-                                            ->disk('public')
-                                            ->directory('customers/kyc')
-                                            ->image()
-                                            ->imagePreviewHeight('150')
-                                            ->openable()
-                                            ->downloadable(),
-                                        Forms\Components\FileUpload::make('billing_proof_path')
-                                            ->label('Address / Billing Proof')
-                                            ->disk('public')
-                                            ->directory('customers/kyc')
-                                            ->acceptedFileTypes(['application/pdf', 'image/*'])
-                                            ->openable()
-                                            ->downloadable(),
-                                    ]),
+                                Forms\Components\FileUpload::make('nic_front_path')
+                                    ->label('NIC / Passport Front')
+                                    ->disk('public')
+                                    ->directory('customers/kyc')
+                                    ->image()
+                                    ->imagePreviewHeight('150')
+                                    ->openable()
+                                    ->downloadable(),
+                                Forms\Components\FileUpload::make('nic_back_path')
+                                    ->label('NIC Back')
+                                    ->disk('public')
+                                    ->directory('customers/kyc')
+                                    ->image()
+                                    ->imagePreviewHeight('150')
+                                    ->openable()
+                                    ->downloadable(),
+                                Forms\Components\FileUpload::make('billing_proof_path')
+                                    ->label('Address / Billing Proof')
+                                    ->disk('public')
+                                    ->directory('customers/kyc')
+                                    ->acceptedFileTypes(['application/pdf', 'image/*'])
+                                    ->openable()
+                                    ->downloadable(),
                             ]),
 
-                        Forms\Components\Tabs\Tab::make('4. CRM & Notes')
-                            ->icon('heroicon-o-chat-bubble-left-right')
+                        Forms\Components\Fieldset::make('CRM & Notes')
+                            ->columns(4)
                             ->schema([
-                                Forms\Components\Section::make('CRM Classification')
-                                    ->columns(4)
-                                    ->schema([
-                                        Forms\Components\Select::make('customer_type')
-                                            ->options(Customer::CUSTOMER_TYPES)
-                                            ->default('Individual')
-                                            ->required(),
-                                        Forms\Components\Select::make('lead_source')
-                                            ->options(Customer::LEAD_SOURCES)
-                                            ->default('Walk_In')
-                                            ->required(),
-                                        Forms\Components\Select::make('status')
-                                            ->options(Customer::STATUSES)
-                                            ->default('Prospect')
-                                            ->required(),
-                                        Forms\Components\Select::make('assigned_officer_id')
-                                            ->label('Assigned Relationship Officer')
-                                            ->relationship('assignedOfficer', 'name')
-                                            ->searchable()
-                                            ->preload(),
-                                        Forms\Components\Textarea::make('notes')
-                                            ->label('Customer Notes & History')
-                                            ->rows(4)
-                                            ->columnSpanFull(),
-                                    ]),
+                                Forms\Components\Select::make('customer_type')
+                                    ->options(Customer::CUSTOMER_TYPES)
+                                    ->default('Individual')
+                                    ->required(),
+                                Forms\Components\Select::make('lead_source')
+                                    ->options(Customer::LEAD_SOURCES)
+                                    ->default('Walk_In')
+                                    ->required(),
+                                Forms\Components\Select::make('status')
+                                    ->options(Customer::STATUSES)
+                                    ->default('Prospect')
+                                    ->required(),
+                                Forms\Components\Select::make('assigned_officer_id')
+                                    ->label('Assigned Officer')
+                                    ->relationship('assignedOfficer', 'name')
+                                    ->searchable()
+                                    ->preload(),
+                                Forms\Components\Textarea::make('notes')
+                                    ->label('Notes')
+                                    ->rows(3)
+                                    ->columnSpanFull(),
                             ]),
-                    ])
-                    ->columnSpanFull(),
+                    ]),
             ]);
     }
 
@@ -203,8 +222,8 @@ class CustomerResource extends Resource
     {
         return $infolist
             ->schema([
-                Infolists\Components\Section::make('360° Customer KPI Overview')
-                    ->columns(4)
+                Infolists\Components\Section::make('Customer 360° Overview')
+                    ->columns(5)
                     ->schema([
                         Infolists\Components\TextEntry::make('customer_code')
                             ->label('Customer Code')
@@ -213,24 +232,40 @@ class CustomerResource extends Resource
                         Infolists\Components\TextEntry::make('total_purchases_summary')
                             ->label('Total Purchases')
                             ->state(function (Customer $record): string {
-                                $count = $record->reservations()->count();
-                                $sum = (float) $record->reservations()->sum('net_selling_price');
+                                $count = $record->reservations()->whereNotIn('status', ['Cancelled', 'Resold'])->count();
+                                $sum = (float) $record->reservations()->whereNotIn('status', ['Cancelled', 'Resold'])->sum('net_selling_price');
 
                                 return "{$count} Lot(s) • Rs. " . number_format($sum, 2);
                             })
                             ->weight('bold'),
-                        Infolists\Components\TextEntry::make('active_loans_summary')
-                            ->label('Active Loans')
+                        Infolists\Components\TextEntry::make('total_paid_summary')
+                            ->label('Total Paid')
                             ->state(function (Customer $record): string {
-                                $loans = $record->easyPaymentSchedules()->where('status', 'Active')->get();
-                                $outstanding = $loans->sum(fn ($s) => $s->outstanding_balance);
+                                $paid = $record->reservations()
+                                    ->whereNotIn('status', ['Cancelled', 'Resold'])
+                                    ->get()
+                                    ->sum(fn ($r) => $r->total_paid_effective);
 
-                                return "{$loans->count()} Active • Bal: Rs. " . number_format($outstanding, 2);
-                            }),
+                                return 'Rs. ' . number_format((float) $paid, 2);
+                            })
+                            ->weight('bold')
+                            ->color('success'),
+                        Infolists\Components\TextEntry::make('outstanding_summary')
+                            ->label('Outstanding Balance')
+                            ->state(function (Customer $record): string {
+                                $bal = $record->reservations()
+                                    ->whereNotIn('status', ['Cancelled', 'Resold'])
+                                    ->get()
+                                    ->sum(fn ($r) => $r->balance_remaining);
+
+                                return 'Rs. ' . number_format((float) $bal, 2);
+                            })
+                            ->weight('bold')
+                            ->color('warning'),
                         Infolists\Components\TextEntry::make('kyc_status')
                             ->label('KYC Status')
                             ->badge()
-                            ->state(fn (Customer $record): string => $record->has_kyc_documents ? 'Documents Uploaded' : 'Pending KYC')
+                            ->state(fn (Customer $record): string => $record->has_kyc_documents ? 'Verified' : 'Pending KYC')
                             ->color(fn (Customer $record): string => $record->has_kyc_documents ? 'success' : 'warning'),
                     ]),
 
@@ -286,6 +321,7 @@ class CustomerResource extends Resource
                     ]),
             ])
             ->defaultSort('id', 'desc')
+            ->recordUrl(fn (Customer $record): string => static::getUrl('view', ['record' => $record]))
             ->filters([
                 Tables\Filters\SelectFilter::make('status')->options(Customer::STATUSES),
                 Tables\Filters\SelectFilter::make('customer_type')->options(Customer::CUSTOMER_TYPES),
@@ -332,10 +368,11 @@ class CustomerResource extends Resource
     public static function getRelations(): array
     {
         return [
-            RelationManagers\LeadsRelationManager::class,
             RelationManagers\ReservationsRelationManager::class,
-            RelationManagers\LettersRelationManager::class,
+            RelationManagers\ReceiptsRelationManager::class,
             RelationManagers\DeedTransfersRelationManager::class,
+            RelationManagers\LettersRelationManager::class,
+            RelationManagers\LeadsRelationManager::class,
         ];
     }
 

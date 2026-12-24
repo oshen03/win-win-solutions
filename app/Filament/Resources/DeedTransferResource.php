@@ -14,6 +14,8 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\ColumnGroup;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class DeedTransferResource extends Resource
 {
@@ -23,13 +25,43 @@ class DeedTransferResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-scale';
 
-    protected static ?string $navigationGroup = 'Legal & Registry';
+    protected static ?string $navigationGroup = 'After Sale';
 
-    protected static ?string $navigationLabel = 'Legal & Deed Transfers';
+    protected static ?string $navigationLabel = 'Deeds & Handover';
+
+    protected static ?string $modelLabel = 'Deed Transfer';
+
+    protected static ?string $pluralModelLabel = 'Deeds & Handover';
 
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'deed_no';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['deed_no', 'folio_reference', 'buyer_name', 'lot.lot_number', 'project.name'];
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with(['project', 'lot']);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var DeedTransfer $record */
+        return array_filter([
+            'Buyer' => $record->buyer_name,
+            'Project' => $record->project?->name,
+            'Lot' => $record->lot?->lot_number,
+        ]);
+    }
 
     public static function form(Form $form): Form
     {
@@ -237,6 +269,8 @@ class DeedTransferResource extends Resource
                 ]),
             ])
             ->defaultSort('id', 'desc')
+            ->emptyStateHeading('No deed transfers yet')
+            ->emptyStateDescription('Once a sale is fully settled, click Start Deed Transfer on its Sale File to track stamp duty and registration.')
             ->filters([
                 Tables\Filters\SelectFilter::make('project_id')
                     ->label('Project')
@@ -248,6 +282,11 @@ class DeedTransferResource extends Resource
                     ->options(DeedTransfer::HANDOVER_METHODS),
             ])
             ->actions([
+                Tables\Actions\Action::make('open_sale')
+                    ->label('Sale File')
+                    ->icon('heroicon-o-folder-open')
+                    ->visible(fn (DeedTransfer $record): bool => (bool) $record->reservation_id && ProjectReservationResource::canViewAny())
+                    ->url(fn (DeedTransfer $record): string => ProjectReservationResource::getUrl('view', ['record' => $record->reservation_id])),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ])

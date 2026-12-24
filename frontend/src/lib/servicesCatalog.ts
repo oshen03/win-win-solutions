@@ -47,7 +47,7 @@ export const SERVICE_VERTICALS: ServiceVerticalSpec[] = [
     title: "Real Estate & Land Brokering",
     tagline: "Verified Title Deeds, Valuation & Advisory Across Kegalle & Islandwide",
     description:
-      "Direct-verified bare lands, residential homes, commercial buildings, and plantation estates with complete pedigree verification, bank-loan coordination, and transparent 3% commission mandates.",
+      "Direct-verified bare lands, residential homes, commercial buildings, and plantation estates with complete pedigree verification, bank-loan coordination, and end-to-end transaction support.",
     deliverables: [
       "Pedigree & Deed Verification (Sinnakkara / Bim Saviya)",
       "Structured Buyer Inspection & Negotiation Desk",

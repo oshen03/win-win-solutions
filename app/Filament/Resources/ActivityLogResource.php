@@ -21,11 +21,11 @@ class ActivityLogResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-shield-check';
 
-    protected static ?string $navigationLabel = 'Director Audit Log';
+    protected static ?string $navigationLabel = 'Audit Log';
 
     protected static ?string $modelLabel = 'Audit Log Entry';
 
-    protected static ?string $pluralModelLabel = 'Director Audit Log';
+    protected static ?string $pluralModelLabel = 'Audit Log';
 
     protected static ?int $navigationSort = 99;
 

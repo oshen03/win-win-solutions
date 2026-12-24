@@ -11,6 +11,8 @@ class ProjectProfitChartWidget extends ChartWidget
 
     protected static ?int $sort = 2;
 
+    protected static bool $isLazy = false;
+
     protected function getData(): array
     {
         $projects = Project::latest()->take(6)->get();

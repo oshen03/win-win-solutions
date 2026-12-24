@@ -52,7 +52,7 @@ export function PropertyGallery({
 
   return (
     <div className="space-y-3">
-      <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-line bg-canvas-surface shadow-card">
+      <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-black/10 bg-[#F6F6F5] shadow-sm">
         <Image
           src={resolveUrl(activeIndex)}
           alt={images[activeIndex].alt}
@@ -69,10 +69,10 @@ export function PropertyGallery({
           type="button"
           onClick={() => setLightboxOpen(true)}
           aria-label="Open full-screen image lightbox"
-          className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-brand-red"
+          className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#0B0B0B] shadow-sm backdrop-blur transition hover:bg-[#0B0B0B] hover:text-white sm:bottom-4 sm:right-4"
         >
           <Expand className="h-3.5 w-3.5" />
-          <span>Full Screen</span>
+          <span>Expand</span>
         </button>
 
         {images.length > 1 && (
@@ -85,7 +85,7 @@ export function PropertyGallery({
                 )
               }
               aria-label="Previous image"
-              className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-brand-red"
+              className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#0B0B0B] shadow-sm backdrop-blur transition hover:bg-[#0B0B0B] hover:text-white sm:h-10 sm:w-10"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -95,7 +95,7 @@ export function PropertyGallery({
                 setActiveIndex((prev) => (prev + 1) % images.length)
               }
               aria-label="Next image"
-              className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-brand-red"
+              className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#0B0B0B] shadow-sm backdrop-blur transition hover:bg-[#0B0B0B] hover:text-white sm:h-10 sm:w-10"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -104,7 +104,7 @@ export function PropertyGallery({
       </div>
 
       {images.length > 1 && (
-        <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6">
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-2.5">
           {images.map((img, idx) => (
             <button
               key={`${img.url}-${idx}`}
@@ -112,8 +112,8 @@ export function PropertyGallery({
               onClick={() => setActiveIndex(idx)}
               className={`relative aspect-[4/3] overflow-hidden rounded-xl border transition ${
                 idx === activeIndex
-                  ? "border-brand-red ring-2 ring-brand-red/40"
-                  : "border-line opacity-70 hover:opacity-100"
+                  ? "border-brand-red ring-2 ring-brand-red/30"
+                  : "border-black/10 opacity-75 hover:opacity-100"
               }`}
             >
               <Image
@@ -140,7 +140,7 @@ export function PropertyGallery({
             type="button"
             onClick={() => setLightboxOpen(false)}
             aria-label="Close lightbox"
-            className="absolute right-5 top-5 rounded-full bg-white/10 p-2 text-white transition hover:bg-brand-red"
+            className="absolute right-5 top-5 rounded-full bg-white/15 p-2 text-white transition hover:bg-brand-red"
           >
             <X className="h-6 w-6" />
           </button>

@@ -8,7 +8,9 @@ class Construction extends Cluster
 {
     protected static ?string $navigationIcon = 'heroicon-o-building-office-2';
 
-    protected static ?string $navigationLabel = 'Construction & Eng.';
+    protected static ?string $navigationGroup = 'Other Services';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?string $navigationLabel = 'Construction';
+
+    protected static ?int $navigationSort = 6;
 }

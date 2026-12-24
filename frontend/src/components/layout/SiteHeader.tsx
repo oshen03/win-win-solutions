@@ -4,25 +4,28 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, MessageCircle, Phone, X } from "lucide-react";
+import { ArrowUpRight, Menu, MessageCircle, Phone, X } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/properties", label: "Properties" },
-  { href: "/projects", label: "Land Projects" },
   { href: "/services", label: "Services" },
-  { href: "/sell-property", label: "Sell Property" },
-  { href: "/calculators", label: "Calculators" },
+  { href: "/#contact", label: "Contact" },
+];
+
+const MOBILE_UTILITY_LINKS = [
+  { href: "/calculators", label: "Stamp Duty & EP Calculators" },
   { href: "/portal", label: "Customer Portal" },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const isHome = pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 32);
+    const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -47,43 +50,55 @@ export function SiteHeader() {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  // On non-home routes (still dark canvas) or once scrolled on /, use solid frosted white bar
+  const useSolidBar = !isHome || scrolled;
+
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 border-b transition-all duration-300 ${
-          scrolled
-            ? "border-line bg-canvas/95 py-3 shadow-lg backdrop-blur-xl"
-            : "border-white/5 bg-canvas/80 py-4 backdrop-blur-md"
+        className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+          useSolidBar
+            ? "border-b border-black/10 bg-white/95 py-3 shadow-sm backdrop-blur-xl"
+            : "bg-transparent py-4 lg:py-5"
         }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          {/* Left: Transparent Logo Mark + Brand Name */}
           <Link
             href="/"
-            className="flex items-center gap-3 focus-visible:outline-none"
+            aria-label="Win Win Solutions — Home"
+            className={`inline-flex shrink-0 items-center gap-2.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red ${
+              useSolidBar
+                ? "py-0.5 pr-2"
+                : "border border-black/10 bg-white/75 px-3 py-1.5 shadow-sm backdrop-blur-md hover:bg-white/90"
+            }`}
           >
-            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-white p-1 shadow-md">
-              <Image
-                src="/img/win%20win%20solutions-white-bg.jpg"
-                alt="Win Win Solutions"
-                fill
-                sizes="44px"
-                className="object-contain p-0.5"
-                priority
-              />
-            </div>
-            <div className="flex flex-col leading-none">
-              <span className="font-heading text-lg font-black tracking-tight text-white">
+            <Image
+              src="/images/brand/winwin-logo.png"
+              alt="Win Win Solutions"
+              width={44}
+              height={36}
+              priority
+              className="h-7 w-auto object-contain sm:h-8"
+            />
+            <span className="flex flex-col leading-none">
+              <span className="font-heading text-sm font-black tracking-tight text-[#0B0B0B]">
                 WIN WIN
               </span>
-              <span className="mt-1 font-heading text-[11px] font-extrabold tracking-[0.22em] text-brand-red">
+              <span className="mt-0.5 font-heading text-[9px] font-bold tracking-[0.22em] text-brand-red">
                 SOLUTIONS
               </span>
-            </div>
+            </span>
           </Link>
 
+          {/* Center: Minimal Translucent Pill Navigation */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 lg:flex"
+            className={`hidden items-center gap-1 rounded-full px-1.5 py-1.5 lg:flex ${
+              useSolidBar
+                ? "border border-black/10 bg-[#F6F6F5]"
+                : "border border-black/10 bg-white/65 shadow-sm backdrop-blur-md"
+            }`}
           >
             {NAV_LINKS.map((item) => {
               const active = isActive(item.href);
@@ -91,43 +106,42 @@ export function SiteHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
                     active
-                      ? "bg-brand-red/10 text-brand-red"
-                      : "text-ink-secondary hover:bg-white/5 hover:text-white"
+                      ? "bg-[#0B0B0B] text-white shadow-sm"
+                      : "text-[#0B0B0B]/80 hover:bg-black/5 hover:text-[#0B0B0B]"
                   }`}
                 >
-                  {item.label}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-brand-red"
+                    />
+                  )}
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          <div className="hidden items-center gap-3 lg:flex">
-            <a
-              href="tel:+94777328472"
-              className="inline-flex items-center gap-2 rounded-lg border border-line bg-canvas-elevated/80 px-3.5 py-2 text-xs font-bold text-ink-primary transition hover:border-brand-gold/60 hover:text-brand-gold"
+          {/* Right: Single Clean Brand Red Pill CTA */}
+          <div className="hidden items-center lg:flex">
+            <Link
+              href="/#contact"
+              className="inline-flex items-center gap-2 rounded-full bg-brand-red px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-redDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2"
             >
-              <Phone className="h-3.5 w-3.5 text-brand-gold" />
-              <span>077 732 8472</span>
-            </a>
-            <a
-              href="https://wa.me/94742586690"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-crimson px-4 py-2 text-xs"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              <span>WhatsApp Us</span>
-            </a>
+              <span>Contact Us</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
           </div>
 
+          {/* Mobile Menu Toggle */}
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-canvas-elevated text-ink-primary transition hover:border-brand-red hover:text-brand-red lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/15 bg-white/85 text-[#0B0B0B] shadow-sm backdrop-blur-md transition hover:border-brand-red hover:text-brand-red lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -137,7 +151,7 @@ export function SiteHeader() {
       {/* Mobile Drawer Overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileOpen(false)}
           aria-hidden="true"
         />
@@ -146,25 +160,34 @@ export function SiteHeader() {
       {/* Mobile Slide-Over Menu Sheet */}
       <aside
         aria-label="Mobile navigation"
-        className={`fixed inset-y-0 right-0 z-50 flex w-72 flex-col border-l border-line bg-canvas-surface p-6 shadow-2xl transition-transform duration-300 lg:hidden ${
+        className={`fixed inset-y-0 right-0 z-50 flex w-72 flex-col border-l border-black/10 bg-white p-6 text-[#0B0B0B] shadow-2xl transition-transform duration-300 lg:hidden ${
           mobileOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-line pb-4">
-          <span className="font-heading text-sm font-extrabold uppercase tracking-wider text-white">
-            Navigation
-          </span>
+        <div className="flex items-center justify-between border-b border-black/10 pb-4">
+          <div className="flex items-center gap-2.5">
+            <Image
+              src="/images/brand/winwin-logo.png"
+              alt="Win Win Solutions"
+              width={40}
+              height={32}
+              className="h-7 w-auto object-contain"
+            />
+            <span className="font-heading text-xs font-extrabold uppercase tracking-wider text-[#0B0B0B]">
+              Menu
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Close navigation menu"
-            className="rounded-lg p-1.5 text-ink-muted transition hover:bg-white/5 hover:text-white"
+            className="rounded-full p-1.5 text-[#525252] transition hover:bg-black/5 hover:text-[#0B0B0B]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <nav className="mt-6 flex flex-1 flex-col gap-1.5">
+        <nav className="mt-6 flex flex-1 flex-col gap-1">
           {NAV_LINKS.map((item) => {
             const active = isActive(item.href);
             return (
@@ -172,34 +195,52 @@ export function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`rounded-xl px-4 py-3 text-sm font-semibold transition ${
+                className={`rounded-full px-4 py-2.5 text-sm font-medium transition ${
                   active
-                    ? "bg-brand-red/15 text-brand-red"
-                    : "text-ink-secondary hover:bg-white/5 hover:text-white"
+                    ? "bg-[#0B0B0B] text-white"
+                    : "text-[#0B0B0B]/80 hover:bg-[#F6F6F5] hover:text-[#0B0B0B]"
                 }`}
               >
                 {item.label}
               </Link>
             );
           })}
+
+          <div className="mt-4 border-t border-black/10 pt-4">
+            <p className="px-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#525252]">
+              Client Resources
+            </p>
+            <div className="mt-2 flex flex-col gap-1">
+              {MOBILE_UTILITY_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-full px-4 py-2 text-sm text-[#525252] transition hover:bg-[#F6F6F5] hover:text-[#0B0B0B]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
         </nav>
 
-        <div className="mt-6 space-y-3 border-t border-line pt-5">
+        <div className="mt-6 space-y-2.5 border-t border-black/10 pt-5">
           <a
-            href="tel:+94777328472"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-canvas-elevated px-4 py-2.5 text-sm font-bold text-ink-primary"
+            href="tel:+94701504210"
+            className="flex w-full items-center justify-center gap-2 rounded-full border border-black/15 bg-[#F6F6F5] px-4 py-2.5 text-sm font-semibold text-[#0B0B0B] transition hover:border-black/30"
           >
-            <Phone className="h-4 w-4 text-brand-gold" />
-            <span>Call 077 732 8472</span>
+            <Phone className="h-4 w-4 text-brand-red" />
+            <span>Call: 070 150 4210</span>
           </a>
           <a
             href="https://wa.me/94742586690"
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-crimson w-full"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-red px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-redDark"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>WhatsApp Consultation</span>
+            <span>WhatsApp: 074 258 6690</span>
           </a>
         </div>
       </aside>

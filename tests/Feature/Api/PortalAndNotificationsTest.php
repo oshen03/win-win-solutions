@@ -68,6 +68,9 @@ class PortalAndNotificationsTest extends TestCase
             'askingPrice' => 4500000,
             'deedType' => 'Sinnakkara',
             'notes' => '15ft wide concrete access road.',
+            'privacy_acknowledged' => true,
+            'marketing_consent' => false,
+            'privacy_policy_version' => '2026-12-24',
         ];
 
         $response = $this->postJson('/api/v1/seller-submissions', $payload);
@@ -87,6 +90,7 @@ class PortalAndNotificationsTest extends TestCase
                     ->exists()
             );
         } finally {
+            \App\Models\PrivacyConsent::where('subject_type', BrokerageProperty::class)->where('subject_id', $property->id)->delete();
             NotificationLog::where('event_type', 'seller_submission')->where('notifiable_id', $property->id)->delete();
             $property->forceDelete();
         }
@@ -104,6 +108,9 @@ class PortalAndNotificationsTest extends TestCase
             'estimatedScope' => '10 kW Net Accounting',
             'estimatedBudget' => 1950000,
             'notes' => 'Three-phase rooftop array.',
+            'privacy_acknowledged' => true,
+            'marketing_consent' => false,
+            'privacy_policy_version' => '2026-12-24',
         ]);
 
         $response->assertCreated();
@@ -113,6 +120,7 @@ class PortalAndNotificationsTest extends TestCase
             $this->assertSame('Solar_Engineering', $lead->service_vertical);
             $this->assertSame('Solar_Engineering', $lead->preferred_property_type);
         } finally {
+            \App\Models\PrivacyConsent::where('subject_type', BrokerageLead::class)->where('subject_id', $lead->id)->delete();
             NotificationLog::where('event_type', 'service_quote')->where('notifiable_id', $lead->id)->delete();
             $lead->forceDelete();
         }

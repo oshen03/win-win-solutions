@@ -20,6 +20,42 @@ class Project extends Model implements HasMedia
 {
     use HasFactory, LogsActivity, SoftDeletes, InteractsWithMedia;
 
+    public const STAGES = [
+        'Land_Found' => '1. Land Found',
+        'Feasibility' => '2. Feasibility',
+        'Approval' => '3. Approval',
+        'Buying_Land' => '4. Buy the Land',
+        'Developing' => '5. Develop',
+        'Selling' => '6. Sell Lots',
+        'Closed' => '7. Close',
+    ];
+
+    public static function stageFromLegacyStatus(?string $status): string
+    {
+        return match ($status) {
+            'Feasibility_Pending' => 'Feasibility',
+            'Pending Approval' => 'Approval',
+            'Approved' => 'Buying_Land',
+            'In Development' => 'Developing',
+            'Selling' => 'Selling',
+            'Completed', 'Archived' => 'Closed',
+            default => 'Land_Found',
+        };
+    }
+
+    public static function legacyStatusForStage(string $stage): string
+    {
+        return match ($stage) {
+            'Feasibility' => 'Feasibility_Pending',
+            'Approval' => 'Pending Approval',
+            'Buying_Land' => 'Approved',
+            'Developing' => 'In Development',
+            'Selling' => 'Selling',
+            'Closed' => 'Completed',
+            default => 'Draft',
+        };
+    }
+
     protected $guarded = ['id'];
 
     protected function casts(): array
@@ -72,6 +108,7 @@ class Project extends Model implements HasMedia
             'monthly_roi_on_cost' => 'decimal:4',
             'monthly_roi_on_sales' => 'decimal:4',
             'introducer_commission' => 'decimal:2',
+            'publish_to_website' => 'boolean',
         ];
     }
 
@@ -141,6 +178,14 @@ class Project extends Model implements HasMedia
                 $computedCostPerPerch = round($landPrice / $totalPerches, 2);
                 $project->perch_cost_price = $computedCostPerPerch;
                 $project->negotiated_price_per_perch = $computedCostPerPerch;
+            }
+
+            if (empty($project->lifecycle_stage)) {
+                $project->lifecycle_stage = self::stageFromLegacyStatus($project->status);
+            } elseif ($project->isDirty('status') && ! $project->isDirty('lifecycle_stage')) {
+                $project->lifecycle_stage = self::stageFromLegacyStatus($project->status);
+            } elseif ($project->isDirty('lifecycle_stage') && ! $project->isDirty('status')) {
+                $project->status = self::legacyStatusForStage((string) $project->lifecycle_stage);
             }
 
             foreach ([
@@ -309,6 +354,11 @@ class Project extends Model implements HasMedia
     public function director(): BelongsTo
     {
         return $this->belongsTo(User::class, 'director_approved_by');
+    }
+
+    public function ownerPayments(): HasMany
+    {
+        return $this->hasMany(ProjectOwnerPayment::class)->orderBy('tranche_number')->orderBy('id');
     }
 
     public function registerMediaCollections(): void

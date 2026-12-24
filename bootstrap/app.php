@@ -13,6 +13,19 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Trust reverse-proxy / Cloudflare headers (X-Forwarded-Proto, X-Forwarded-For, Host)
+        // so HTTPS URL generation, signed URLs, and Livewire uploads work behind Cloudflare Full (strict).
+        $middleware->trustProxies(
+            at: '*',
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO
+        );
+
+        // Never allow search engines to index api.winwinsolutions.lk (API, Filament admin, downloads).
+        $middleware->append(\App\Http\Middleware\AddNoIndexHeader::class);
+
         $middleware->statefulApi();
 
         $middleware->validateCsrfTokens(except: [

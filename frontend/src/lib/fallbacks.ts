@@ -44,6 +44,35 @@ export const FALLBACK_HOME_META: PageMeta = {
   structuredData: [
     {
       "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Win Win Solutions Com (Pvt) Ltd",
+      alternateName: "Win Win Solutions",
+      url: "https://winwinsolutions.lk",
+      logo: `${SITE_URL}/images/brand/winwin-logo.png`,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "No. 08, Jubilee Shopping Mall, Kandy Road",
+        addressLocality: "Kegalle",
+        addressRegion: "Sabaragamuwa Province",
+        postalCode: "71000",
+        addressCountry: "LK",
+      },
+      telephone: "+94701504210",
+      sameAs: [
+        "https://web.facebook.com/winwinsolutions.lk",
+        "https://www.instagram.com/winwinsolutions.lk/",
+        "https://www.linkedin.com/company/win-win-solutions-lk",
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Win Win Solutions",
+      url: "https://winwinsolutions.lk",
+      inLanguage: "en-LK",
+    },
+    {
+      "@context": "https://schema.org",
       "@type": "RealEstateAgent",
       name: "Win Win Solutions",
       image: `${SITE_URL}/img/win%20win%20solutions-white-bg.jpg`,
@@ -51,7 +80,7 @@ export const FALLBACK_HOME_META: PageMeta = {
         "Sri Lanka's trusted partner for land sales, real estate, and property development.",
       address: {
         "@type": "PostalAddress",
-        streetAddress: "NO 08, Jubilee Shopping Mall, Kandy Road",
+        streetAddress: "No. 08, Jubilee Shopping Mall, Kandy Road",
         addressLocality: "Kegalle",
         addressRegion: "Sabaragamuwa Province",
         postalCode: "71000",
@@ -63,9 +92,13 @@ export const FALLBACK_HOME_META: PageMeta = {
         longitude: 80.3464,
       },
       areaServed: "Sri Lanka",
-      telephone: "+94742586690",
+      telephone: "+94701504210",
       url: "https://winwinsolutions.lk",
-      priceRange: "$$",
+      sameAs: [
+        "https://web.facebook.com/winwinsolutions.lk",
+        "https://www.instagram.com/winwinsolutions.lk/",
+        "https://www.linkedin.com/company/win-win-solutions-lk",
+      ],
     },
     {
       "@context": "https://schema.org",
@@ -76,16 +109,15 @@ export const FALLBACK_HOME_META: PageMeta = {
         "Expert residential construction, architecture, and engineering services in Sri Lanka.",
       address: {
         "@type": "PostalAddress",
-        streetAddress: "NO 08, Jubilee Shopping Mall, Kandy Road",
+        streetAddress: "No. 08, Jubilee Shopping Mall, Kandy Road",
         addressLocality: "Kegalle",
         addressRegion: "Sabaragamuwa Province",
         postalCode: "71000",
         addressCountry: "LK",
       },
       areaServed: "Sri Lanka",
-      telephone: "+94742586690",
+      telephone: "+94701504210",
       url: "https://winwinsolutions.lk",
-      priceRange: "$$",
       knowsAbout: [
         "House Construction",
         "Architecture",
@@ -101,12 +133,13 @@ export const FALLBACK_HOME_DATA: HomePortalData = {
   featuredProperties: [],
   activeProjects: [],
   stats: {
-    totalPerches: 562.32,
-    totalProjectValue: 266_869_230,
-    activeListingsCount: 2,
-    activePropertyAdsCount: 14,
-    activeProjectsCount: 2,
+    totalPerches: 0,
+    totalProjectValue: 0,
+    activeListingsCount: 0,
+    activePropertyAdsCount: 0,
+    activeProjectsCount: 0,
   },
+  brokerageFeePct: 3.0,
   services: [
     {
       id: 1,
@@ -216,10 +249,10 @@ export const FALLBACK_HOME_DATA: HomePortalData = {
   ],
   company: {
     name: "Win Win Solutions",
-    legalName: "Win Win Solutions (Pvt) Ltd",
+    legalName: "Win Win Solutions Com (Pvt) Ltd",
     registrationNumber: "PV 00357665",
     tagline: "Sri Lanka's Trusted Real Estate & Construction Partner",
-    logoUrl: "/img/win%20win%20solutions.png",
+    logoUrl: "/images/brand/winwin-logo.png",
     logoWhiteBgUrl: "/img/win%20win%20solutions-white-bg.jpg",
     officeEntranceImageUrl: "/img/entrance.jpeg",
     address: {
@@ -236,11 +269,11 @@ export const FALLBACK_HOME_DATA: HomePortalData = {
       "Colombo Office",
     ],
     contact: {
-      phone: "+94 74 258 6690",
-      phoneRaw: "+94742586690",
-      landline: "081 5655564",
+      phone: "070 150 4210",
+      phoneRaw: "+94701504210",
+      landline: "",
       whatsappUrl: "https://wa.me/94742586690",
-      email: "info@winwinsolutions.lk",
+      email: "winwinsolutions.services@gmail.com",
     },
     socials: {
       facebook: "https://web.facebook.com/winwinsolutions.lk",

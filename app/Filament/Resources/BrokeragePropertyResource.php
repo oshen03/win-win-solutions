@@ -21,7 +21,9 @@ class BrokeragePropertyResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-home-modern';
 
-    protected static ?string $navigationGroup = 'Real Estate Brokering';
+    protected static ?string $navigationGroup = 'Other Services';
+
+    protected static ?string $navigationLabel = 'Brokerage Properties';
 
     protected static ?int $navigationSort = 1;
 
@@ -38,6 +40,7 @@ class BrokeragePropertyResource extends Resource
                             ->icon('heroicon-o-map-pin')
                             ->schema([
                                 Forms\Components\Section::make('General Information')
+                                    ->description('Internal brokerage ERP record. Creating a Brokerage Property does NOT automatically create a public Artwork & Property Ad.')
                                     ->columns(3)
                                     ->schema([
                                         Forms\Components\TextInput::make('title')

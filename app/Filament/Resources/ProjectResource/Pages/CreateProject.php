@@ -14,4 +14,9 @@ class CreateProject extends CreateRecord
     {
         ProjectFinancialCalculator::calculateCumulativeAndPerPerch($this->record);
     }
+
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('view', ['record' => $this->getRecord()]);
+    }
 }

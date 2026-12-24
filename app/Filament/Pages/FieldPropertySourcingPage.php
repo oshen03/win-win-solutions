@@ -8,6 +8,7 @@ use App\Models\DeedType;
 use App\Models\District;
 use App\Services\LandExtentConverter;
 use App\Services\SystemSettingsService;
+use App\Support\RoleAccess;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -27,13 +28,18 @@ class FieldPropertySourcingPage extends Page implements HasForms
 
     protected static ?string $navigationIcon = 'heroicon-o-home-modern';
 
-    protected static ?string $navigationLabel = '1. Field Property Sourcing';
+    protected static ?string $navigationLabel = 'Property Sourcing';
 
-    protected static ?string $title = 'Field Property Sourcing Intake';
+    protected static ?string $title = 'Property Sourcing';
 
     protected static ?int $navigationSort = 1;
 
     protected static string $view = 'filament.pages.field-intake-form';
+
+    public static function canAccess(): bool
+    {
+        return RoleAccess::hasAny(auth()->user(), RoleAccess::combine(RoleAccess::SALES, RoleAccess::PROJECTS));
+    }
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];

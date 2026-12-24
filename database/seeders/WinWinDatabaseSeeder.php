@@ -27,11 +27,15 @@ class WinWinDatabaseSeeder extends Seeder
     {
         // 1. Roles & Permissions Setup
         $roles = [
+            'Super Admin' => 'Super Admin',
             'Director' => 'Director / Super Admin',
             'Branch Manager' => 'Branch Manager',
             'Manager Accounts' => 'Manager Accounts',
+            'Cashier' => 'Cashier',
             'Project Officer' => 'Project / Technical Officer',
+            'Sales Officer' => 'Sales Officer',
             'Brokering Agent' => 'Brokering Agent / Sales Executive',
+            'Legal Officer' => 'Legal Officer',
         ];
 
         foreach ($roles as $name => $displayName) {

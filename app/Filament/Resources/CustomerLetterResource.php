@@ -22,9 +22,13 @@ class CustomerLetterResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-envelope-open';
 
-    protected static ?string $navigationGroup = 'Sales & Settlements';
+    protected static ?string $navigationGroup = 'After Sale';
 
-    protected static ?string $navigationLabel = 'Customer Letters';
+    protected static ?string $navigationLabel = 'Letters';
+
+    protected static ?string $modelLabel = 'Customer Letter';
+
+    protected static ?string $pluralModelLabel = 'Letters';
 
     protected static ?int $navigationSort = 2;
 
@@ -149,6 +153,11 @@ class CustomerLetterResource extends Resource
                     ->options(CustomerLetter::LETTER_TYPES),
             ])
             ->actions([
+                Tables\Actions\Action::make('open_sale')
+                    ->label('Sale File')
+                    ->icon('heroicon-o-folder-open')
+                    ->visible(fn (CustomerLetter $record): bool => (bool) $record->reservation_id && ProjectReservationResource::canViewAny())
+                    ->url(fn (CustomerLetter $record): string => ProjectReservationResource::getUrl('view', ['record' => $record->reservation_id])),
                 Tables\Actions\Action::make('preview_print_pdf')
                     ->label('Preview & Print PDF')
                     ->icon('heroicon-o-printer')

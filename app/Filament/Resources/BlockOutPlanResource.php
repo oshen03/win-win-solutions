@@ -21,11 +21,11 @@ class BlockOutPlanResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-squares-plus';
 
-    protected static ?string $navigationGroup = 'Land Development ERP';
+    protected static ?string $navigationGroup = 'Projects';
 
     protected static ?string $navigationLabel = 'Block-Out Plans';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'plan_number';
 
@@ -141,7 +141,7 @@ class BlockOutPlanResource extends Resource
                             }),
                     ]),
 
-                Forms\Components\Section::make('Cadastral Lot Pricing Grid')
+                Forms\Components\Section::make('Lot Prices')
                     ->description('Define each subdivided block, extent in perches, perch price, and availability status. Total sale prices compute automatically.')
                     ->schema([
                         Forms\Components\Repeater::make('lots')
@@ -188,14 +188,15 @@ class BlockOutPlanResource extends Resource
                                     ->prefix('Rs.')
                                     ->required(),
                                 Forms\Components\Select::make('status')
-                                    ->label('Status')
+                                    ->label('Status (Auto)')
                                     ->options([
                                         'Available' => 'Available',
                                         'Reserved' => 'Reserved',
                                         'Sold' => 'Sold',
                                     ])
                                     ->default('Available')
-                                    ->required(),
+                                    ->disabled()
+                                    ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                             ])
                             ->mutateRelationshipDataBeforeCreateUsing(function (array $data, Get $get): array {
                                 $data['project_id'] = $get('project_id');

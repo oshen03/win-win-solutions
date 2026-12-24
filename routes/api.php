@@ -38,11 +38,13 @@ Route::prefix('v1')
         Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/{slug}', [PropertyController::class, 'show'])->name('properties.show');
 
-        // Land Development Projects & Feasibility Reports
-        Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
-        Route::get('/projects/{code}', [ProjectController::class, 'show'])->name('projects.show');
-        Route::get('/projects/{code}/reports/pdf', [ProjectController::class, 'downloadPdf'])->name('projects.reports.pdf');
-        Route::get('/projects/{code}/reports/excel', [ProjectController::class, 'downloadExcel'])->name('projects.reports.excel');
+        // Land Development Projects & Feasibility Reports (Internal / Authenticated Only)
+        Route::middleware('auth:sanctum')->group(function (): void {
+            Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+            Route::get('/projects/{code}', [ProjectController::class, 'show'])->name('projects.show');
+            Route::get('/projects/{code}/reports/pdf', [ProjectController::class, 'downloadPdf'])->name('projects.reports.pdf');
+            Route::get('/projects/{code}/reports/excel', [ProjectController::class, 'downloadExcel'])->name('projects.reports.excel');
+        });
 
         // Lead / Seller / Quote Submissions (Rate Limited)
         Route::post('/inquiries', [InquiryController::class, 'store'])
