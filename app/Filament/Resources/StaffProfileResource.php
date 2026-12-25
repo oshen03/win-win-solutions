@@ -5,19 +5,26 @@ namespace App\Filament\Resources;
 use App\Filament\Clusters\HR;
 use App\Filament\Resources\StaffProfileResource\Pages;
 use App\Filament\Resources\StaffProfileResource\RelationManagers;
+use App\Filament\Support\IdentityFieldAutofill;
+use App\Filament\Support\TabValidationBadge;
 use App\Models\CommissionPayoutSplit;
 use App\Models\ProjectReservation;
 use App\Models\StaffProfile;
 use App\Models\User;
+use App\Rules\ValidSriLankanId;
 use App\Services\PayrollService;
+use App\Support\SriLankanIdentity;
+use App\Support\SriLankanPhone;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Infolists;
 use Filament\Infolists\Infolist;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 
@@ -33,6 +40,50 @@ class StaffProfileResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    protected static ?string $recordTitleAttribute = 'full_name';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return [
+            'employee_code',
+            'full_name',
+            'name_with_initials',
+            'nic_number',
+            'phone_primary',
+            'phone_whatsapp',
+            'personal_email',
+            'designation',
+        ];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var StaffProfile $record */
+        return "{$record->full_name} ({$record->employee_code})";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var StaffProfile $record */
+        return array_filter([
+            'NIC' => $record->nic_number,
+            'Phone' => $record->phone_primary,
+            'Role' => $record->designation,
+            'Status' => StaffProfile::STATUSES[$record->status] ?? $record->status,
+        ]);
+    }
+
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return static::getUrl('view', ['record' => $record]);
+    }
+
     public static function canAccess(): bool
     {
         return auth()->user()?->hasAnyRole(['Super Admin', 'Director', 'Manager Accounts', 'Accounts Manager', 'Branch Manager']) ?? false;
@@ -46,6 +97,8 @@ class StaffProfileResource extends Resource
                     ->tabs([
                         Forms\Components\Tabs\Tab::make('1. Personal & Contact')
                             ->icon('heroicon-o-user')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Identity & Emergency Contact')
                                     ->columns(3)
@@ -56,47 +109,124 @@ class StaffProfileResource extends Resource
                                             ->disabledOn('create')
                                             ->dehydrated(fn (?string $state): bool => filled($state)),
                                         Forms\Components\Select::make('title')
+                                            ->label('Title')
                                             ->options(StaffProfile::TITLES)
-                                            ->default('Mr')
+                                            ->placeholder('Select title')
                                             ->required(),
-                                        Forms\Components\TextInput::make('full_name')->required(),
-                                        Forms\Components\TextInput::make('name_with_initials'),
+                                        Forms\Components\TextInput::make('full_name')
+                                            ->label('Full Name')
+                                            ->placeholder('e.g. Oshen Sathsara Hettiwana')
+                                            ->required()
+                                            ->extraAlpineAttributes(IdentityFieldAutofill::nameWithInitialsAlpine())
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(IdentityFieldAutofill::nameWithInitials()),
+                                        Forms\Components\TextInput::make('name_with_initials')
+                                            ->label('Name with Initials')
+                                            ->placeholder('e.g. O. S. Hettiwana')
+                                            ->helperText('Auto-filled from the full name (last name = surname).'),
                                         Forms\Components\TextInput::make('nic_number')
                                             ->label('NIC Number')
+                                            ->placeholder('200012345678 or 851234567V')
                                             ->required()
-                                            ->unique(ignoreRecord: true),
-                                        Forms\Components\DatePicker::make('date_of_birth'),
+                                            ->unique(ignoreRecord: true)
+                                            ->rule(new ValidSriLankanId(ValidSriLankanId::MODE_NIC))
+                                            ->dehydrateStateUsing(fn (?string $state): ?string => SriLankanIdentity::normalizeId($state))
+                                            ->extraAlpineAttributes(IdentityFieldAutofill::nicAutofillAlpine())
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(IdentityFieldAutofill::fromNic())
+                                            ->helperText(fn (?string $state): ?string => IdentityFieldAutofill::nicHelperText($state)),
+                                        Forms\Components\DatePicker::make('date_of_birth')
+                                            ->label('Date of Birth')
+                                            ->maxDate(fn () => now()->subYears(18)->endOfDay())
+                                            ->beforeOrEqual(fn (): string => now()->subYears(18)->toDateString())
+                                            ->validationMessages([
+                                                'before_or_equal' => 'Staff member must be at least 18 years old and date of birth cannot be in the future.',
+                                            ]),
                                         Forms\Components\Select::make('gender')
+                                            ->label('Gender')
                                             ->options(StaffProfile::GENDERS)
                                             ->default('Male')
                                             ->required(),
-                                        Forms\Components\TextInput::make('marital_status'),
+                                        Forms\Components\Select::make('marital_status')
+                                            ->label('Marital Status')
+                                            ->options(fn (?StaffProfile $record, ?string $state): array => IdentityFieldAutofill::optionsWithLegacy(
+                                                StaffProfile::MARITAL_STATUSES,
+                                                $state ?? $record?->marital_status,
+                                            ))
+                                            ->placeholder('Select marital status')
+                                            ->searchable(),
                                         Forms\Components\FileUpload::make('photo_path')
                                             ->label('Staff Photo')
                                             ->image()
                                             ->disk('public')
                                             ->directory('hr/photos'),
-                                        Forms\Components\TextInput::make('phone_primary')->tel()->required(),
-                                        Forms\Components\TextInput::make('phone_whatsapp')->tel(),
-                                        Forms\Components\TextInput::make('personal_email')->email(),
-                                        Forms\Components\Textarea::make('permanent_address')->required()->rows(2)->columnSpan(2),
-                                        Forms\Components\Textarea::make('current_address')->rows(2),
-                                        Forms\Components\TextInput::make('emergency_contact_name'),
-                                        Forms\Components\TextInput::make('emergency_contact_relationship'),
-                                        Forms\Components\TextInput::make('emergency_contact_phone')->tel(),
+                                        Forms\Components\TextInput::make('phone_primary')
+                                            ->label('Primary Phone')
+                                            ->placeholder('077 123 4567')
+                                            ->tel()
+                                            ->required(),
+                                        Forms\Components\TextInput::make('phone_whatsapp')
+                                            ->label('WhatsApp Number')
+                                            ->placeholder('077 123 4567')
+                                            ->tel(),
+                                        Forms\Components\TextInput::make('personal_email')
+                                            ->label('Personal Email')
+                                            ->placeholder('name@example.com')
+                                            ->email(),
+                                        Forms\Components\Textarea::make('permanent_address')
+                                            ->label('Permanent Address')
+                                            ->placeholder('No. 42, Main Street, Kegalle')
+                                            ->required()
+                                            ->rows(2)
+                                            ->columnSpan(2),
+                                        Forms\Components\Textarea::make('current_address')
+                                            ->label('Current Address')
+                                            ->placeholder('Leave blank if same as permanent address')
+                                            ->rows(2),
+                                        Forms\Components\TextInput::make('emergency_contact_name')
+                                            ->label('Emergency Contact Name')
+                                            ->placeholder('e.g. K. A. Perera'),
+                                        Forms\Components\Select::make('emergency_contact_relationship')
+                                            ->label('Emergency Contact Relationship')
+                                            ->options(fn (?StaffProfile $record, ?string $state): array => IdentityFieldAutofill::optionsWithLegacy(
+                                                StaffProfile::EMERGENCY_RELATIONSHIPS,
+                                                $state ?? $record?->emergency_contact_relationship,
+                                            ))
+                                            ->placeholder('Select relationship')
+                                            ->searchable(),
+                                        Forms\Components\TextInput::make('emergency_contact_phone')
+                                            ->label('Emergency Contact Phone')
+                                            ->placeholder('077 123 4567')
+                                            ->tel(),
                                     ]),
                             ]),
 
                         Forms\Components\Tabs\Tab::make('2. Employment & Role')
                             ->icon('heroicon-o-briefcase')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Assignment & ERP Login Link')
                                     ->columns(3)
                                     ->schema([
-                                        Forms\Components\Select::make('branch_id')->relationship('branch', 'name')->searchable()->preload(),
-                                        Forms\Components\Select::make('department')->options(StaffProfile::DEPARTMENTS)->required(),
-                                        Forms\Components\TextInput::make('designation')->required(),
-                                        Forms\Components\Select::make('employment_type')->options(StaffProfile::EMPLOYMENT_TYPES)->default('Permanent')->required(),
+                                        Forms\Components\Select::make('branch_id')
+                                            ->label('Branch')
+                                            ->relationship('branch', 'name')
+                                            ->searchable()
+                                            ->preload(),
+                                        Forms\Components\Select::make('department')
+                                            ->label('Department')
+                                            ->options(StaffProfile::DEPARTMENTS)
+                                            ->required(),
+                                        Forms\Components\TextInput::make('designation')
+                                            ->label('Designation')
+                                            ->placeholder('e.g. Sales Executive')
+                                            ->required(),
+                                        Forms\Components\Select::make('employment_type')
+                                            ->label('Employment Type')
+                                            ->options(StaffProfile::EMPLOYMENT_TYPES)
+                                            ->default('Permanent')
+                                            ->required(),
                                         Forms\Components\Select::make('reporting_manager_id')
                                             ->label('Reporting Manager')
                                             ->relationship('reportingManager', 'full_name')
@@ -107,24 +237,46 @@ class StaffProfileResource extends Resource
                                             ->relationship('user', 'email')
                                             ->searchable()
                                             ->preload(),
-                                        Forms\Components\DatePicker::make('joined_date')->default(now())->required(),
-                                        Forms\Components\DatePicker::make('confirmation_date'),
-                                        Forms\Components\DatePicker::make('resigned_date'),
-                                        Forms\Components\Select::make('status')->options(StaffProfile::STATUSES)->default('Active')->required(),
+                                        Forms\Components\DatePicker::make('joined_date')
+                                            ->label('Joined Date')
+                                            ->default(now())
+                                            ->required()
+                                            ->live(),
+                                        Forms\Components\DatePicker::make('confirmation_date')
+                                            ->label('Confirmation Date')
+                                            ->minDate(fn (Get $get) => $get('joined_date') ?: null)
+                                            ->afterOrEqual('joined_date')
+                                            ->validationMessages([
+                                                'after_or_equal' => 'Confirmation date cannot be earlier than the joined date.',
+                                            ]),
+                                        Forms\Components\DatePicker::make('resigned_date')
+                                            ->label('Resigned Date')
+                                            ->minDate(fn (Get $get) => $get('joined_date') ?: null)
+                                            ->afterOrEqual('joined_date')
+                                            ->validationMessages([
+                                                'after_or_equal' => 'Resigned date cannot be earlier than the joined date.',
+                                            ]),
+                                        Forms\Components\Select::make('status')
+                                            ->label('Employment Status')
+                                            ->options(StaffProfile::STATUSES)
+                                            ->default('Active')
+                                            ->required(),
                                     ]),
                             ]),
 
                         Forms\Components\Tabs\Tab::make('3. Compensation & Banking')
                             ->icon('heroicon-o-banknotes')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Salary Structure & Sri Lanka EPF / ETF')
                                     ->columns(3)
                                     ->schema([
-                                        Forms\Components\TextInput::make('basic_salary')->numeric()->prefix('Rs.')->default(0)->required(),
-                                        Forms\Components\TextInput::make('fuel_allowance')->numeric()->prefix('Rs.')->default(0),
-                                        Forms\Components\TextInput::make('travelling_allowance')->numeric()->prefix('Rs.')->default(0),
-                                        Forms\Components\TextInput::make('phone_allowance')->numeric()->prefix('Rs.')->default(0),
-                                        Forms\Components\TextInput::make('other_allowance')->numeric()->prefix('Rs.')->default(0),
+                                        Forms\Components\TextInput::make('basic_salary')->label('Basic Salary')->numeric()->prefix('Rs.')->default(0)->required(),
+                                        Forms\Components\TextInput::make('fuel_allowance')->label('Fuel Allowance')->numeric()->prefix('Rs.')->default(0),
+                                        Forms\Components\TextInput::make('travelling_allowance')->label('Travelling Allowance')->numeric()->prefix('Rs.')->default(0),
+                                        Forms\Components\TextInput::make('phone_allowance')->label('Phone Allowance')->numeric()->prefix('Rs.')->default(0),
+                                        Forms\Components\TextInput::make('other_allowance')->label('Other Allowance')->numeric()->prefix('Rs.')->default(0),
                                         Forms\Components\Toggle::make('is_epf_etf_eligible')->label('EPF (8%/12%) & ETF (3%) Eligible')->default(true),
                                         Forms\Components\TextInput::make('epf_number')->label('EPF Member No'),
                                         Forms\Components\TextInput::make('etf_number')->label('ETF Member No'),
@@ -132,25 +284,27 @@ class StaffProfileResource extends Resource
                                 Forms\Components\Section::make('Salary Remittance Bank Account')
                                     ->columns(4)
                                     ->schema([
-                                        Forms\Components\TextInput::make('bank_name'),
-                                        Forms\Components\TextInput::make('bank_branch'),
-                                        Forms\Components\TextInput::make('bank_account_name'),
-                                        Forms\Components\TextInput::make('bank_account_no'),
+                                        Forms\Components\TextInput::make('bank_name')->label('Bank Name')->placeholder('e.g. Commercial Bank'),
+                                        Forms\Components\TextInput::make('bank_branch')->label('Bank Branch')->placeholder('e.g. Kegalle'),
+                                        Forms\Components\TextInput::make('bank_account_name')->label('Account Holder Name'),
+                                        Forms\Components\TextInput::make('bank_account_no')->label('Bank Account Number'),
                                     ]),
                             ]),
 
                         Forms\Components\Tabs\Tab::make('4. KYC & HR Documents')
                             ->icon('heroicon-o-shield-check')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Staff Onboarding Files')
                                     ->columns(2)
                                     ->schema([
-                                        Forms\Components\FileUpload::make('nic_copy_path')->disk('public')->directory('hr/docs'),
-                                        Forms\Components\FileUpload::make('appointment_letter_path')->disk('public')->directory('hr/docs'),
-                                        Forms\Components\FileUpload::make('gn_certificate_path')->disk('public')->directory('hr/docs'),
-                                        Forms\Components\FileUpload::make('police_clearance_path')->disk('public')->directory('hr/docs'),
-                                        Forms\Components\FileUpload::make('cv_qualifications_path')->disk('public')->directory('hr/docs'),
-                                        Forms\Components\Textarea::make('notes')->rows(3),
+                                        Forms\Components\FileUpload::make('nic_copy_path')->label('NIC Copy')->disk('public')->directory('hr/docs'),
+                                        Forms\Components\FileUpload::make('appointment_letter_path')->label('Appointment Letter')->disk('public')->directory('hr/docs'),
+                                        Forms\Components\FileUpload::make('gn_certificate_path')->label('Grama Niladhari Certificate')->disk('public')->directory('hr/docs'),
+                                        Forms\Components\FileUpload::make('police_clearance_path')->label('Police Clearance Report')->disk('public')->directory('hr/docs'),
+                                        Forms\Components\FileUpload::make('cv_qualifications_path')->label('CV & Qualifications')->disk('public')->directory('hr/docs'),
+                                        Forms\Components\Textarea::make('notes')->label('HR Notes')->rows(3),
                                     ]),
                             ]),
                     ])
@@ -165,7 +319,7 @@ class StaffProfileResource extends Resource
                 Infolists\Components\Section::make('360° Staff & Performance Summary')
                     ->columns(4)
                     ->schema([
-                        Infolists\Components\TextEntry::make('employee_code')->badge()->color('primary'),
+                        Infolists\Components\TextEntry::make('employee_code')->label('Employee Code')->badge()->color('primary')->copyable(),
                         Infolists\Components\TextEntry::make('designation')
                             ->label('Department & Role')
                             ->state(fn (StaffProfile $r): string => ($r->designation) . ' (' . (StaffProfile::DEPARTMENTS[$r->department] ?? $r->department) . ')'),
@@ -208,19 +362,49 @@ class StaffProfileResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('employee_code')->searchable()->weight('bold')->sortable(),
-                Tables\Columns\TextColumn::make('full_name')
+                Tables\Columns\TextColumn::make('employee_code')
+                    ->label('Code')
                     ->searchable()
-                    ->description(fn (StaffProfile $r): string => "{$r->designation} • {$r->nic_number}"),
+                    ->weight('bold')
+                    ->sortable()
+                    ->copyable(),
+                Tables\Columns\TextColumn::make('full_name')
+                    ->label('Full Name')
+                    ->searchable()
+                    ->description(fn (StaffProfile $r): string => (string) $r->designation),
+                Tables\Columns\TextColumn::make('nic_number')
+                    ->label('NIC Number')
+                    ->searchable()
+                    ->copyable()
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('phone_primary')
+                    ->label('Primary Phone')
+                    ->searchable()
+                    ->copyable()
+                    ->description(fn (StaffProfile $r) => SriLankanPhone::quickActionLinksHtml($r->phone_primary, $r->phone_whatsapp)),
                 Tables\Columns\TextColumn::make('department')
+                    ->label('Department')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => StaffProfile::DEPARTMENTS[$state] ?? $state),
-                Tables\Columns\TextColumn::make('branch.name')->placeholder('Head Office'),
-                Tables\Columns\TextColumn::make('basic_salary')->money('LKR')->sortable(),
+                Tables\Columns\TextColumn::make('branch.name')
+                    ->label('Branch')
+                    ->placeholder('Head Office'),
+                Tables\Columns\TextColumn::make('bank_account_no')
+                    ->label('Bank Account No')
+                    ->copyable()
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->visible(fn (): bool => auth()->user()?->hasAnyRole(['Super Admin', 'Director', 'Manager Accounts', 'Accounts Manager']) ?? false),
+                Tables\Columns\TextColumn::make('basic_salary')
+                    ->label('Basic Salary')
+                    ->money('LKR')
+                    ->sortable(),
                 Tables\Columns\IconColumn::make('user_id')->label('ERP Login')->boolean(),
-                Tables\Columns\TextColumn::make('status')->badge(),
+                Tables\Columns\TextColumn::make('status')->label('Status')->badge(),
             ])
             ->defaultSort('id', 'asc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),

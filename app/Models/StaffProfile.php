@@ -28,6 +28,28 @@ class StaffProfile extends Model
         'Other' => 'Other',
     ];
 
+    public const MARITAL_STATUSES = [
+        'Single' => 'Single',
+        'Married' => 'Married',
+        'Divorced' => 'Divorced',
+        'Widowed' => 'Widowed',
+        'Separated' => 'Separated',
+    ];
+
+    public const EMERGENCY_RELATIONSHIPS = [
+        'Spouse' => 'Spouse',
+        'Father' => 'Father',
+        'Mother' => 'Mother',
+        'Brother' => 'Brother',
+        'Sister' => 'Sister',
+        'Son' => 'Son',
+        'Daughter' => 'Daughter',
+        'Guardian' => 'Guardian',
+        'Relative' => 'Relative',
+        'Friend' => 'Friend',
+        'Other' => 'Other',
+    ];
+
     public const DEPARTMENTS = [
         'Executive_Directors' => 'Executive Directors',
         'Real_Estate_Sales' => 'Real Estate & Brokerage Sales',

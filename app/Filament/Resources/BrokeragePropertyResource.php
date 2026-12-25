@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\BrokeragePropertyResource\Pages;
+use App\Filament\Support\TabValidationBadge;
 use App\Models\BrokerageProperty;
 use App\Services\LandExtentConverter;
 use App\Services\SystemSettingsService;
@@ -13,6 +14,7 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class BrokeragePropertyResource extends Resource
@@ -29,6 +31,39 @@ class BrokeragePropertyResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['title', 'city', 'district', 'property_type', 'survey_plan_number', 'address'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var BrokerageProperty $record */
+        return (string) $record->title;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var BrokerageProperty $record */
+        return array_filter([
+            'Location' => trim("{$record->city}, {$record->district}", ', '),
+            'Type' => $record->property_type,
+            'Price' => $record->asking_price ? 'Rs. ' . number_format((float) $record->asking_price, 0) : null,
+            'Status' => $record->status,
+        ]);
+    }
+
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return static::getUrl('view', ['record' => $record]);
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -38,6 +73,8 @@ class BrokeragePropertyResource extends Resource
                         // TAB 1: Overview & Location
                         Forms\Components\Tabs\Tab::make('1. Overview & Location')
                             ->icon('heroicon-o-map-pin')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('General Information')
                                     ->description('Internal brokerage ERP record. Creating a Brokerage Property does NOT automatically create a public Artwork & Property Ad.')
@@ -104,6 +141,8 @@ class BrokeragePropertyResource extends Resource
                         // TAB 2: Land Extent & Pricing
                         Forms\Components\Tabs\Tab::make('2. Extent & Pricing')
                             ->icon('heroicon-o-currency-dollar')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Land Extent Measurements')
                                     ->columns(4)
@@ -175,6 +214,8 @@ class BrokeragePropertyResource extends Resource
                         // TAB 3: Legal & Survey Deeds
                         Forms\Components\Tabs\Tab::make('3. Deeds & Survey')
                             ->icon('heroicon-o-shield-check')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Deed & Title Verification')
                                     ->columns(3)
@@ -204,6 +245,8 @@ class BrokeragePropertyResource extends Resource
                         // TAB 4: Marketing Media
                         Forms\Components\Tabs\Tab::make('4. Media & Marketing')
                             ->icon('heroicon-o-photo')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Public Description & Features')
                                     ->schema([
@@ -251,6 +294,8 @@ class BrokeragePropertyResource extends Resource
                         // TAB 5: Confidential Owner & Agreement
                         Forms\Components\Tabs\Tab::make('5. Confidential Owner Record')
                             ->icon('heroicon-o-lock-closed')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Confidential Seller Details & Brokering Agreement')
                                     ->description('This section is strictly restricted to Directors and Branch Managers.')
@@ -356,6 +401,8 @@ class BrokeragePropertyResource extends Resource
                     ->label('Featured')
                     ->boolean(),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('property_type'),
                 Tables\Filters\SelectFilter::make('district')

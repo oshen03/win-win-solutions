@@ -116,7 +116,8 @@ class CustomerLetterResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
-                    ->color('primary'),
+                    ->color('primary')
+                    ->copyable(),
                 Tables\Columns\BadgeColumn::make('letter_type')
                     ->label('Letter Type')
                     ->formatStateUsing(fn (?string $state): string => CustomerLetter::LETTER_TYPES[$state] ?? (string) $state)
@@ -129,6 +130,7 @@ class CustomerLetterResource extends Resource
                 Tables\Columns\TextColumn::make('reservation.reservation_code')
                     ->label('Reservation')
                     ->searchable()
+                    ->copyable()
                     ->description(fn (CustomerLetter $record): string => $record->reservation?->customer_name ?? ''),
                 Tables\Columns\TextColumn::make('reservation.project.name')
                     ->label('Project')
@@ -147,6 +149,8 @@ class CustomerLetterResource extends Resource
                     ->default('System'),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('letter_type')
                     ->label('Letter Type')

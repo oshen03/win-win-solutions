@@ -56,6 +56,8 @@ class StaffSalesTargetResource extends Resource
                 Tables\Columns\TextColumn::make('target_brokerage_revenue')->label('Brokerage Target')->money('LKR'),
             ])
             ->defaultSort('target_month', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->actions([Tables\Actions\EditAction::make(), Tables\Actions\DeleteAction::make()]);
     }
 

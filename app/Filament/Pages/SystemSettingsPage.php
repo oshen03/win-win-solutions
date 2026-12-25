@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Clusters\Configurations;
+use App\Filament\Support\TabValidationBadge;
 use App\Models\SystemSetting;
 use App\Services\SystemSettingsService;
 use Filament\Forms;
@@ -44,6 +45,7 @@ class SystemSettingsPage extends Page implements HasForms
     public function mount(SystemSettingsService $settings): void
     {
         $all = SystemSetting::all()->mapWithKeys(fn (SystemSetting $s) => [$s->key => $s->getTypedValue()])->all();
+        $all['salary_advance_warning_pct'] ??= 50.0;
 
         $this->form->fill($all);
     }
@@ -57,6 +59,8 @@ class SystemSettingsPage extends Page implements HasForms
                         // TAB 1: Sri Lanka Taxes & Statutory Fees
                         Forms\Components\Tabs\Tab::make('1. Taxes & Statutory')
                             ->icon('heroicon-o-receipt-percent')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Sri Lanka Tax & Statutory Fee Parameters')
                                     ->columns(3)
@@ -117,6 +121,8 @@ class SystemSettingsPage extends Page implements HasForms
                         // TAB 2: Brokerage & Commission Splits
                         Forms\Components\Tabs\Tab::make('2. Brokerage & Splits')
                             ->icon('heroicon-o-banknotes')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Brokerage Fee Defaults')
                                     ->columns(3)
@@ -166,6 +172,8 @@ class SystemSettingsPage extends Page implements HasForms
                         // TAB 3: Land Sales & Easy Payment Defaults
                         Forms\Components\Tabs\Tab::make('3. Sales & Easy Payment')
                             ->icon('heroicon-o-calculator')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Reservation & EP Loan Defaults')
                                     ->columns(3)
@@ -243,6 +251,8 @@ class SystemSettingsPage extends Page implements HasForms
                         // TAB 4: Company Identity, Banks & Prefixes
                         Forms\Components\Tabs\Tab::make('4. Company & Prefixes')
                             ->icon('heroicon-o-building-office')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Corporate Identity')
                                     ->columns(3)
@@ -296,6 +306,8 @@ class SystemSettingsPage extends Page implements HasForms
                         // TAB 5: Website CMS
                         Forms\Components\Tabs\Tab::make('5. Website CMS')
                             ->icon('heroicon-o-globe-alt')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('SEO & Public Portal Copy')
                                     ->columns(2)
@@ -340,6 +352,8 @@ class SystemSettingsPage extends Page implements HasForms
                         // TAB 6: SMS Gateway & Automated Alerts
                         Forms\Components\Tabs\Tab::make('6. SMS & Notifications')
                             ->icon('heroicon-o-envelope-open')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Sri Lanka SMS Gateway Configuration')
                                     ->columns(3)
@@ -390,6 +404,8 @@ class SystemSettingsPage extends Page implements HasForms
                         // TAB 7: HR, Leave & Sri Lanka EPF/ETF
                         Forms\Components\Tabs\Tab::make('7. HR & Payroll (EPF/ETF)')
                             ->icon('heroicon-o-users')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Sri Lanka Statutory EPF / ETF Rates')
                                     ->columns(3)
@@ -407,6 +423,14 @@ class SystemSettingsPage extends Page implements HasForms
                                         Forms\Components\TextInput::make('payroll_working_days_per_month')->label('Working Days / Month')->numeric()->integer()->required(),
                                         Forms\Components\TextInput::make('prefix_staff')->label('Employee Code Prefix')->required(),
                                         Forms\Components\TextInput::make('prefix_payroll')->label('Payroll Code Prefix')->required(),
+                                        Forms\Components\TextInput::make('salary_advance_warning_pct')
+                                            ->label('Salary Advance Warning Threshold (%)')
+                                            ->numeric()
+                                            ->minValue(1)
+                                            ->maxValue(100)
+                                            ->suffix('%')
+                                            ->default(50)
+                                            ->helperText('Shows a non-blocking warning when a requested salary advance exceeds this % of basic salary.'),
                                     ]),
                             ]),
                     ])

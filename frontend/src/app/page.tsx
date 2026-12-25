@@ -135,19 +135,25 @@ export default async function HomePage() {
       <FeaturedPropertiesSection propertyAds={data.propertyAds} />
 
       {/* ===================== REAL ESTATE HIGHLIGHTS ===================== */}
-      <section className="border-y border-black/5 bg-[#F6F6F5] py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden border-y border-white/10 bg-[#0B0B0B] py-20 text-white sm:py-24">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[42rem] -translate-x-1/2 rounded-full bg-brand-red/10 blur-3xl"
+        />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <span className="editorial-eyebrow">Why Choose Us</span>
-              <h2 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-[#0B0B0B] sm:text-4xl">
+              <span className="editorial-eyebrow text-[#F04445]">
+                Why Choose Us
+              </span>
+              <h2 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
                 Built on Trust &amp;{" "}
-                <span className="font-serif text-[1.12em] font-normal italic">
+                <span className="font-serif text-[1.12em] font-normal italic text-white">
                   Clarity
                 </span>
               </h2>
             </div>
-            <p className="max-w-md text-sm leading-relaxed text-[#525252]">
+            <p className="max-w-md text-sm leading-relaxed text-neutral-400">
               Every plot and project is overseen by licensed officers from
               initial survey verification to final deed handover.
             </p>
@@ -161,15 +167,15 @@ export default async function HomePage() {
               return (
                 <div
                   key={item.id}
-                  className="group rounded-2xl border border-black/10 bg-white p-8 transition-all duration-300 hover:-translate-y-1 hover:border-black/20 hover:shadow-lg"
+                  className="group rounded-2xl border border-white/10 bg-[#141416] p-8 transition-all duration-300 hover:-translate-y-1 hover:border-brand-red/50 hover:bg-[#19191C] hover:shadow-2xl"
                 >
-                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-red/10 text-brand-red transition-colors duration-300 group-hover:bg-brand-red group-hover:text-white">
+                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-red/15 text-[#F04445] transition-colors duration-300 group-hover:bg-brand-red group-hover:text-white">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h3 className="font-heading text-lg font-bold text-[#0B0B0B]">
+                  <h3 className="font-heading text-lg font-bold text-white">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#525252]">
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-400">
                     {item.description}
                   </p>
                 </div>
@@ -206,50 +212,54 @@ export default async function HomePage() {
       {/* ===================== ABOUT US & GOVERNANCE ===================== */}
       <section
         id="about"
-        className="border-y border-black/5 bg-[#F6F6F5] py-20 sm:py-24"
+        className="relative overflow-hidden border-y border-white/10 bg-[#0B0B0B] py-20 text-white sm:py-24"
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-1/4 h-72 w-[36rem] rounded-full bg-brand-red/10 blur-3xl"
+        />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
             {/* Left Registration Card */}
             <div className="relative mx-auto w-full max-w-md">
-              <div className="rounded-3xl border border-black/10 bg-white p-9 text-center shadow-sm">
-                <div className="mx-auto mb-5 flex justify-center">
+              <div className="rounded-3xl border border-white/10 bg-[#141416] p-9 text-center shadow-2xl">
+                <div className="mx-auto mb-5 inline-flex items-center justify-center rounded-2xl bg-white px-5 py-3 shadow-sm">
                   <Image
                     src="/images/brand/winwin-logo.png"
                     alt="Win Win Solutions"
                     width={160}
                     height={132}
-                    className="h-20 w-auto object-contain"
+                    className="h-16 w-auto object-contain"
                   />
                 </div>
-                <h3 className="font-heading text-xl font-extrabold text-[#0B0B0B]">
+                <h3 className="font-heading text-xl font-extrabold text-white">
                   {data.company.legalName}
                 </h3>
-                <p className="mt-1 text-sm text-[#525252]">
+                <p className="mt-1 text-sm text-neutral-400">
                   Registered Private Limited Company &mdash; Sri Lanka
                 </p>
-                <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-brand-red/25 bg-brand-red/5 px-4 py-2 text-sm font-bold text-brand-red">
+                <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-brand-red/40 bg-brand-red/15 px-4 py-2 text-sm font-bold text-[#F04445]">
                   <FileSignature className="h-4 w-4" />
                   <span>{data.company.registrationNumber}</span>
                 </div>
 
                 <div className="mt-6 grid grid-cols-2 gap-3 text-left">
-                  <div className="flex items-center gap-2.5 rounded-2xl border border-black/10 bg-[#F6F6F5] p-3.5">
-                    <ShieldCheck className="h-5 w-5 shrink-0 text-brand-red" />
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                    <ShieldCheck className="h-5 w-5 shrink-0 text-[#F04445]" />
                     <div>
-                      <p className="text-xs font-bold text-[#0B0B0B]">
-                        Certified
+                      <p className="text-xs font-bold text-white">Certified</p>
+                      <p className="text-[11px] text-neutral-400">
+                        Reg. Entity
                       </p>
-                      <p className="text-[11px] text-[#525252]">Reg. Entity</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2.5 rounded-2xl border border-black/10 bg-[#F6F6F5] p-3.5">
-                    <ThumbsUp className="h-5 w-5 shrink-0 text-[#0B0B0B]" />
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                    <ThumbsUp className="h-5 w-5 shrink-0 text-white" />
                     <div>
-                      <p className="text-xs font-bold text-[#0B0B0B]">
-                        Trusted
+                      <p className="text-xs font-bold text-white">Trusted</p>
+                      <p className="text-[11px] text-neutral-400">
+                        4-Tier Audit
                       </p>
-                      <p className="text-[11px] text-[#525252]">4-Tier Audit</p>
                     </div>
                   </div>
                 </div>
@@ -258,14 +268,16 @@ export default async function HomePage() {
 
             {/* Right Narrative */}
             <div>
-              <span className="editorial-eyebrow">Who We Are</span>
-              <h2 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-[#0B0B0B] sm:text-4xl">
+              <span className="editorial-eyebrow text-[#F04445]">
+                Who We Are
+              </span>
+              <h2 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
                 Sri Lanka&apos;s Reliable{" "}
-                <span className="font-serif text-[1.12em] font-normal italic">
+                <span className="font-serif text-[1.12em] font-normal italic text-white">
                   Partner
                 </span>
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#525252] sm:text-base">
+              <p className="mt-4 text-sm leading-relaxed text-neutral-300 sm:text-base">
                 Win Win Solutions is a legally registered private company (
                 {data.company.registrationNumber}) specializing in real estate
                 brokering, land sales, subdivided development, residential
@@ -289,14 +301,14 @@ export default async function HomePage() {
                 ].map((feature) => (
                   <div
                     key={feature.title}
-                    className="flex items-start gap-3.5 rounded-2xl border border-black/10 bg-white p-4"
+                    className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-[#141416] p-4 transition hover:border-white/20"
                   >
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-red" />
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#F04445]" />
                     <div>
-                      <h3 className="text-sm font-bold text-[#0B0B0B]">
+                      <h3 className="text-sm font-bold text-white">
                         {feature.title}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#525252]">
+                      <p className="mt-1 text-xs leading-relaxed text-neutral-400">
                         {feature.desc}
                       </p>
                     </div>

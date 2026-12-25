@@ -50,7 +50,7 @@ class PayrollRunResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('run_code')->searchable()->weight('bold')->sortable(),
+                Tables\Columns\TextColumn::make('run_code')->label('Run Code')->searchable()->weight('bold')->sortable()->copyable(),
                 Tables\Columns\TextColumn::make('payroll_month')->label('Month')->sortable(),
                 Tables\Columns\TextColumn::make('branch.name')->placeholder('All Branches'),
                 Tables\Columns\TextColumn::make('total_gross_salary')->label('Gross')->money('LKR'),
@@ -61,6 +61,8 @@ class PayrollRunResource extends Resource
                 Tables\Columns\TextColumn::make('status')->badge(),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),

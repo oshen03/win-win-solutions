@@ -4,9 +4,14 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\CustomerResource\Pages;
 use App\Filament\Resources\CustomerResource\RelationManagers;
+use App\Filament\Support\IdentityFieldAutofill;
 use App\Models\Customer;
+use App\Rules\ValidSriLankanId;
+use App\Support\SriLankanIdentity;
+use App\Support\SriLankanPhone;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Infolists;
 use Filament\Infolists\Infolist;
 use Filament\Notifications\Notification;
@@ -77,26 +82,70 @@ class CustomerResource extends Resource
                     ->columns(3)
                     ->schema([
                         Forms\Components\Select::make('title')
+                            ->label('Title')
                             ->options(Customer::TITLES)
-                            ->default('Mr')
+                            ->placeholder('Select title')
                             ->required(),
                         Forms\Components\TextInput::make('full_name')
                             ->label('Full Name')
+                            ->placeholder('e.g. Oshen Sathsara Hettiwana')
                             ->required()
-                            ->columnSpan(2),
+                            ->columnSpan(2)
+                            ->extraAlpineAttributes(IdentityFieldAutofill::nameWithInitialsAlpine())
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(IdentityFieldAutofill::nameWithInitials()),
+                        Forms\Components\TextInput::make('name_with_initials')
+                            ->label('Name with Initials')
+                            ->placeholder('e.g. O. S. Hettiwana')
+                            ->helperText('Auto-filled from the full name (last name = surname).'),
+                        Forms\Components\Select::make('id_type')
+                            ->label('ID Type')
+                            ->options([
+                                'nic' => 'Sri Lankan NIC',
+                                'passport' => 'Passport',
+                            ])
+                            ->default('nic')
+                            ->dehydrated(false)
+                            ->live()
+                            ->afterStateHydrated(function (Forms\Components\Select $component, ?Customer $record): void {
+                                $component->state(SriLankanIdentity::detectIdType($record?->nic_or_passport));
+                            }),
                         Forms\Components\TextInput::make('nic_or_passport')
-                            ->label('NIC / Passport No')
+                            ->label(fn (Get $get): string => $get('id_type') === 'passport' ? 'Passport Number' : 'NIC / Passport No')
+                            ->placeholder(fn (Get $get): string => $get('id_type') === 'passport' ? 'e.g. N1234567' : '200012345678 or 851234567V')
                             ->required()
-                            ->unique(ignoreRecord: true),
+                            ->unique(ignoreRecord: true)
+                            ->rule(fn (Get $get): ValidSriLankanId => new ValidSriLankanId(
+                                $get('id_type') === 'passport' ? ValidSriLankanId::MODE_PASSPORT : ValidSriLankanId::MODE_NIC
+                            ))
+                            ->dehydrateStateUsing(fn (?string $state): ?string => SriLankanIdentity::normalizeId($state))
+                            ->extraAlpineAttributes(IdentityFieldAutofill::nicAutofillAlpine(idTypePath: 'data.id_type'))
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(IdentityFieldAutofill::fromNic(idTypeField: 'id_type'))
+                            ->helperText(fn (?string $state, Get $get): ?string => IdentityFieldAutofill::nicHelperText($state, $get('id_type'))),
+                        Forms\Components\DatePicker::make('date_of_birth')
+                            ->label('Date of Birth')
+                            ->maxDate(fn () => now())
+                            ->beforeOrEqual('today')
+                            ->validationMessages([
+                                'before_or_equal' => 'Date of birth cannot be in the future.',
+                            ]),
+                        Forms\Components\Select::make('gender')
+                            ->label('Gender')
+                            ->options(Customer::GENDERS)
+                            ->placeholder('Select gender'),
                         Forms\Components\TextInput::make('phone_primary')
                             ->label('Primary Phone')
+                            ->placeholder('077 123 4567')
                             ->tel()
                             ->required(),
                         Forms\Components\TextInput::make('email')
                             ->label('Email Address')
+                            ->placeholder('customer@example.com')
                             ->email(),
                         Forms\Components\Textarea::make('permanent_address')
                             ->label('Permanent Address')
+                            ->placeholder('No. 42, Highlevel Road, Maharagama')
                             ->required()
                             ->rows(2)
                             ->columnSpan(2),
@@ -114,17 +163,15 @@ class CustomerResource extends Resource
                     ->schema([
                         Forms\Components\Grid::make(3)
                             ->schema([
-                                Forms\Components\TextInput::make('name_with_initials')
-                                    ->label('Name with Initials'),
                                 Forms\Components\TextInput::make('tin_number')
                                     ->label('TIN Number'),
-                                Forms\Components\DatePicker::make('date_of_birth')
-                                    ->label('Date of Birth'),
                                 Forms\Components\TextInput::make('phone_secondary')
                                     ->label('Secondary Phone')
+                                    ->placeholder('071 234 5678')
                                     ->tel(),
                                 Forms\Components\TextInput::make('phone_whatsapp')
                                     ->label('WhatsApp Number')
+                                    ->placeholder('077 123 4567')
                                     ->tel(),
                                 Forms\Components\Select::make('district_id')
                                     ->label('District')
@@ -151,14 +198,25 @@ class CustomerResource extends Resource
                                     ->numeric()
                                     ->prefix('Rs.'),
                                 Forms\Components\TextInput::make('co_buyer_name')
-                                    ->label('Co-Buyer / Nominee Name'),
+                                    ->label('Co-Buyer / Nominee Name')
+                                    ->placeholder('e.g. K. A. Perera'),
                                 Forms\Components\TextInput::make('co_buyer_nic')
-                                    ->label('Co-Buyer NIC'),
+                                    ->label('Co-Buyer NIC / Passport')
+                                    ->placeholder('200012345678 or 851234567V')
+                                    ->rule(new ValidSriLankanId(ValidSriLankanId::MODE_NIC_OR_PASSPORT))
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => SriLankanIdentity::normalizeId($state)),
                                 Forms\Components\TextInput::make('co_buyer_phone')
                                     ->label('Co-Buyer Phone')
+                                    ->placeholder('077 123 4567')
                                     ->tel(),
-                                Forms\Components\TextInput::make('co_buyer_relationship')
-                                    ->label('Relationship'),
+                                Forms\Components\Select::make('co_buyer_relationship')
+                                    ->label('Co-Buyer Relationship')
+                                    ->options(fn (?Customer $record, ?string $state): array => IdentityFieldAutofill::optionsWithLegacy(
+                                        Customer::CO_BUYER_RELATIONSHIPS,
+                                        $state ?? $record?->co_buyer_relationship,
+                                    ))
+                                    ->placeholder('Select relationship')
+                                    ->searchable(),
                             ]),
 
                         Forms\Components\Fieldset::make('KYC Verification Vault')
@@ -193,14 +251,17 @@ class CustomerResource extends Resource
                             ->columns(4)
                             ->schema([
                                 Forms\Components\Select::make('customer_type')
+                                    ->label('Customer Type')
                                     ->options(Customer::CUSTOMER_TYPES)
                                     ->default('Individual')
                                     ->required(),
                                 Forms\Components\Select::make('lead_source')
+                                    ->label('Lead Source')
                                     ->options(Customer::LEAD_SOURCES)
                                     ->default('Walk_In')
                                     ->required(),
                                 Forms\Components\Select::make('status')
+                                    ->label('Customer Status')
                                     ->options(Customer::STATUSES)
                                     ->default('Prospect')
                                     ->required(),
@@ -228,7 +289,8 @@ class CustomerResource extends Resource
                         Infolists\Components\TextEntry::make('customer_code')
                             ->label('Customer Code')
                             ->badge()
-                            ->color('primary'),
+                            ->color('primary')
+                            ->copyable(),
                         Infolists\Components\TextEntry::make('total_purchases_summary')
                             ->label('Total Purchases')
                             ->state(function (Customer $record): string {
@@ -273,8 +335,8 @@ class CustomerResource extends Resource
                     ->columns(4)
                     ->schema([
                         Infolists\Components\TextEntry::make('full_name')->label('Full Name')->weight('bold'),
-                        Infolists\Components\TextEntry::make('nic_or_passport')->label('NIC / Passport'),
-                        Infolists\Components\TextEntry::make('phone_primary')->label('Primary Phone'),
+                        Infolists\Components\TextEntry::make('nic_or_passport')->label('NIC / Passport')->copyable(),
+                        Infolists\Components\TextEntry::make('phone_primary')->label('Primary Phone')->copyable(),
                         Infolists\Components\TextEntry::make('email')->label('Email')->placeholder('—'),
                         Infolists\Components\TextEntry::make('permanent_address')->label('Address')->columnSpan(2),
                         Infolists\Components\TextEntry::make('district.name')->label('District')->placeholder('—'),
@@ -294,12 +356,22 @@ class CustomerResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
-                    ->color('primary'),
+                    ->color('primary')
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('full_name')
                     ->label('Customer Name')
                     ->searchable()
-                    ->sortable()
-                    ->description(fn (Customer $record): string => $record->nic_or_passport . ' • ' . $record->phone_primary),
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('nic_or_passport')
+                    ->label('NIC / Passport')
+                    ->searchable()
+                    ->copyable()
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('phone_primary')
+                    ->label('Primary Phone')
+                    ->searchable()
+                    ->copyable()
+                    ->description(fn (Customer $record) => SriLankanPhone::quickActionLinksHtml($record->phone_primary, $record->phone_whatsapp)),
                 Tables\Columns\TextColumn::make('district.name')
                     ->label('District')
                     ->sortable()
@@ -321,6 +393,8 @@ class CustomerResource extends Resource
                     ]),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->recordUrl(fn (Customer $record): string => static::getUrl('view', ['record' => $record]))
             ->filters([
                 Tables\Filters\SelectFilter::make('status')->options(Customer::STATUSES),

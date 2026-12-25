@@ -68,7 +68,7 @@ class BoqRateItemResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('code')->searchable()->weight('bold')->sortable(),
+                Tables\Columns\TextColumn::make('code')->searchable()->weight('bold')->sortable()->copyable(),
                 Tables\Columns\TextColumn::make('category')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => BoqRateItem::CATEGORIES[$state] ?? $state),
@@ -77,6 +77,8 @@ class BoqRateItemResource extends Resource
                 Tables\Columns\TextColumn::make('default_unit_rate')->label('Unit Rate')->money('LKR')->weight('bold'),
                 Tables\Columns\IconColumn::make('is_active')->boolean(),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('category')->options(BoqRateItem::CATEGORIES),
             ])

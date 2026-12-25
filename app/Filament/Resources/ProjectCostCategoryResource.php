@@ -50,7 +50,7 @@ class ProjectCostCategoryResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('code')->searchable()->sortable()->weight('bold')->color('primary'),
+                Tables\Columns\TextColumn::make('code')->label('Code')->searchable()->sortable()->weight('bold')->color('primary')->copyable(),
                 Tables\Columns\TextColumn::make('name')->searchable()->sortable(),
                 Tables\Columns\BadgeColumn::make('cost_group')
                     ->label('Group')
@@ -62,6 +62,8 @@ class ProjectCostCategoryResource extends Resource
                 Tables\Columns\IconColumn::make('is_active')->boolean(),
             ])
             ->defaultSort('sort_order', 'asc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('cost_group')->options(ProjectCostCategory::COST_GROUPS),
             ])

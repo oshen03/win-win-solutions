@@ -15,6 +15,7 @@ use App\Services\EasyPaymentCalculator;
 use App\Services\ProjectReservationService;
 use App\Services\ReservationPricingCalculator;
 use App\Services\SystemSettingsService;
+use App\Support\SriLankanPhone;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -379,7 +380,8 @@ class ProjectReservationResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
-                    ->color('primary'),
+                    ->color('primary')
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('project.name')
                     ->label('Project')
                     ->searchable()
@@ -391,8 +393,19 @@ class ProjectReservationResource extends Resource
                 Tables\Columns\TextColumn::make('customer_name')
                     ->label('Customer Name')
                     ->searchable()
-                    ->sortable()
-                    ->description(fn (ProjectReservation $record): string => (string) ($record->customer_phone ?: $record->customer_nic ?: '')),
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('customer_phone')
+                    ->label('Phone')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('—')
+                    ->description(fn (ProjectReservation $record) => SriLankanPhone::quickActionLinksHtml($record->customer_phone, $record->customer?->phone_whatsapp)),
+                Tables\Columns\TextColumn::make('customer_nic')
+                    ->label('NIC / Passport')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('reservation_date')
                     ->label('Reserve Date')
                     ->date('d M Y')
@@ -438,6 +451,8 @@ class ProjectReservationResource extends Resource
                     ->toggleable(),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('project_id')
                     ->label('Project')

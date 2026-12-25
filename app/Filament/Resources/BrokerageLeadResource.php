@@ -5,12 +5,17 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\BrokerageLeadResource\Pages;
 use App\Models\BrokerageLead;
 use App\Models\Customer;
+use App\Rules\ValidSriLankanId;
+use App\Support\SriLankanIdentity;
+use App\Support\SriLankanPhone;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class BrokerageLeadResource extends Resource
 {
@@ -25,6 +30,39 @@ class BrokerageLeadResource extends Resource
     protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'customer_name';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['customer_name', 'customer_phone', 'customer_email', 'preferred_district', 'property.title'];
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with(['property']);
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var BrokerageLead $record */
+        return (string) $record->customer_name;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var BrokerageLead $record */
+        return array_filter([
+            'Phone' => $record->customer_phone,
+            'Stage' => $record->stage,
+            'Property' => $record->property?->title,
+            'District' => $record->preferred_district,
+        ]);
+    }
 
     public static function form(Form $form): Form
     {
@@ -116,7 +154,12 @@ class BrokerageLeadResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
-                    ->description(fn (BrokerageLead $record) => $record->customer_phone . ($record->customer_email ? ' | ' . $record->customer_email : '')),
+                    ->description(fn (BrokerageLead $record): ?string => $record->customer_email ?: null),
+                Tables\Columns\TextColumn::make('customer_phone')
+                    ->label('Phone')
+                    ->searchable()
+                    ->copyable()
+                    ->description(fn (BrokerageLead $record) => SriLankanPhone::quickActionLinksHtml($record->customer_phone)),
                 Tables\Columns\TextColumn::make('property.title')
                     ->label('Property Interested')
                     ->searchable()
@@ -148,8 +191,11 @@ class BrokerageLeadResource extends Resource
                     ->badge()
                     ->color('info')
                     ->default('Not Converted')
+                    ->copyable(fn (BrokerageLead $record): bool => filled($record->customer?->customer_code))
                     ->toggleable(),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('stage'),
                 Tables\Filters\SelectFilter::make('assigned_to_user_id')
@@ -203,7 +249,10 @@ class BrokerageLeadResource extends Resource
                 ->maxLength(255),
             Forms\Components\TextInput::make('nic_or_passport')
                 ->label('NIC / Passport Number')
+                ->placeholder('200012345678 or 851234567V')
                 ->required()
+                ->rule(new ValidSriLankanId(ValidSriLankanId::MODE_NIC_OR_PASSPORT))
+                ->dehydrateStateUsing(fn (?string $state): ?string => SriLankanIdentity::normalizeId($state))
                 ->maxLength(40),
             Forms\Components\TextInput::make('phone_primary')
                 ->label('Primary Phone')

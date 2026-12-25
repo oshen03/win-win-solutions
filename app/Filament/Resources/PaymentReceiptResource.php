@@ -8,6 +8,7 @@ use App\Models\PaymentReceipt;
 use App\Models\ProjectReservation;
 use App\Services\PaymentReceiptPdfService;
 use App\Services\SystemSettingsService;
+use App\Support\SriLankanPhone;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -203,7 +204,8 @@ class PaymentReceiptResource extends Resource
                     ->label('Receipt No')
                     ->searchable()
                     ->weight('bold')
-                    ->sortable(),
+                    ->sortable()
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('receipt_date')
                     ->label('Date')
                     ->date('d M Y')
@@ -211,6 +213,19 @@ class PaymentReceiptResource extends Resource
                 Tables\Columns\TextColumn::make('payer_name')
                     ->label('Payer')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('payer_nic')
+                    ->label('Payer NIC')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('payer_phone')
+                    ->label('Payer Phone')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('—')
+                    ->description(fn (PaymentReceipt $record) => SriLankanPhone::quickActionLinksHtml($record->payer_phone))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('receipt_type')
                     ->label('Type')
                     ->formatStateUsing(fn (string $state): string => PaymentReceipt::RECEIPT_TYPES[$state] ?? $state)
@@ -236,6 +251,8 @@ class PaymentReceiptResource extends Resource
                     }),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('receipt_type')
                     ->options(PaymentReceipt::RECEIPT_TYPES),

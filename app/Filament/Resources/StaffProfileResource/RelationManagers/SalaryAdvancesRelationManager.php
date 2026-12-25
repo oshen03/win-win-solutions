@@ -2,12 +2,15 @@
 
 namespace App\Filament\Resources\StaffProfileResource\RelationManagers;
 
-use App\Models\StaffSalaryAdvance;
+use App\Filament\Resources\StaffSalaryAdvanceResource;
+use App\Models\StaffProfile;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
 
 class SalaryAdvancesRelationManager extends RelationManager
 {
@@ -18,10 +21,33 @@ class SalaryAdvancesRelationManager extends RelationManager
     public function form(Form $form): Form
     {
         return $form->schema([
-            Forms\Components\DatePicker::make('advance_date')->default(now())->required(),
-            Forms\Components\TextInput::make('amount')->numeric()->prefix('Rs.')->required(),
-            Forms\Components\TextInput::make('deduct_in_month')->default(now()->format('Y-m'))->required(),
-            Forms\Components\Textarea::make('reason')->required()->columnSpanFull(),
+            Forms\Components\DatePicker::make('advance_date')
+                ->label('Advance Date')
+                ->default(now())
+                ->required(),
+            Forms\Components\TextInput::make('amount')
+                ->label('Advance Amount')
+                ->numeric()
+                ->minValue(1)
+                ->prefix('Rs.')
+                ->placeholder('e.g. 25000')
+                ->required()
+                ->live(onBlur: true)
+                ->helperText(fn (Get $get): ?HtmlString => StaffSalaryAdvanceResource::buildAdvanceWarningHelper(
+                    $this->getOwnerRecord() instanceof StaffProfile ? $this->getOwnerRecord() : null,
+                    $get('amount'),
+                )),
+            Forms\Components\TextInput::make('deduct_in_month')
+                ->label('Recover in Month (YYYY-MM)')
+                ->placeholder(fn (): string => now()->addMonthNoOverflow()->format('Y-m'))
+                ->default(fn (): string => now()->addMonthNoOverflow()->format('Y-m'))
+                ->regex('/^\d{4}-(0[1-9]|1[0-2])$/')
+                ->required(),
+            Forms\Components\Textarea::make('reason')
+                ->label('Reason')
+                ->placeholder('Purpose of salary advance')
+                ->required()
+                ->columnSpanFull(),
         ]);
     }
 

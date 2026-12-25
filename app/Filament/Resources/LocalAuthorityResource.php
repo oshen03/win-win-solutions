@@ -56,6 +56,8 @@ class LocalAuthorityResource extends Resource
                 Tables\Columns\BadgeColumn::make('type'),
                 Tables\Columns\IconColumn::make('is_active')->boolean(),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('district_id')->label('District')->relationship('district', 'name'),
                 Tables\Filters\SelectFilter::make('type')->options([

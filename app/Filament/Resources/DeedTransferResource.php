@@ -232,19 +232,22 @@ class DeedTransferResource extends Resource
                     Tables\Columns\TextColumn::make('deed_no')
                         ->label('Deed No')
                         ->searchable()
-                        ->weight('bold'),
+                        ->weight('bold')
+                        ->copyable(),
                     Tables\Columns\TextColumn::make('deed_date')
                         ->label('Deed Date')
                         ->date('d M Y'),
                     Tables\Columns\TextColumn::make('daybook_no')
                         ->label('Daybook No')
-                        ->searchable(),
+                        ->searchable()
+                        ->copyable(),
                     Tables\Columns\TextColumn::make('lr_registered_date')
                         ->label('Received Date')
                         ->date('d M Y'),
                     Tables\Columns\TextColumn::make('registered_folio_no')
                         ->label('Folio No')
-                        ->searchable(),
+                        ->searchable()
+                        ->copyable(),
                 ]),
 
                 ColumnGroup::make('Issuance', [
@@ -269,6 +272,8 @@ class DeedTransferResource extends Resource
                 ]),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->emptyStateHeading('No deed transfers yet')
             ->emptyStateDescription('Once a sale is fully settled, click Start Deed Transfer on its Sale File to track stamp duty and registration.')
             ->filters([

@@ -110,7 +110,8 @@ class BrokerageCommissionResource extends Resource
                 Tables\Columns\TextColumn::make('invoice_number')
                     ->label('Invoice #')
                     ->searchable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('property.title')
                     ->label('Property')
                     ->searchable()
@@ -142,6 +143,8 @@ class BrokerageCommissionResource extends Resource
                         'success' => 'Paid',
                     ]),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('status'),
                 Tables\Filters\SelectFilter::make('agent_user_id')

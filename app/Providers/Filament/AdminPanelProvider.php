@@ -50,6 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->darkMode(true)
             ->sidebarCollapsibleOnDesktop()
+            ->unsavedChangesAlerts()
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->navigationGroups([
                 NavigationGroup::make('Sell'),

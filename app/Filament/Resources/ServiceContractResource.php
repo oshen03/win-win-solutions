@@ -16,6 +16,8 @@ use Filament\Infolists\Infolist;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ServiceContractResource extends Resource
 {
@@ -28,6 +30,45 @@ class ServiceContractResource extends Resource
     protected static ?string $navigationLabel = 'Service Contracts';
 
     protected static ?int $navigationSort = 3;
+
+    protected static ?string $recordTitleAttribute = 'contract_no';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['contract_no', 'title', 'site_location', 'customer.full_name', 'customer.customer_code'];
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with(['customer']);
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var ServiceContract $record */
+        return "{$record->contract_no} — {$record->title}";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var ServiceContract $record */
+        return array_filter([
+            'Client' => $record->customer?->full_name,
+            'Value' => 'Rs. ' . number_format((float) $record->contract_value, 2),
+            'Status' => ServiceContract::STATUSES[$record->status] ?? $record->status,
+        ]);
+    }
+
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return static::getUrl('view', ['record' => $record]);
+    }
 
     public static function form(Form $form): Form
     {
@@ -130,7 +171,7 @@ class ServiceContractResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('contract_no')->searchable()->weight('bold')->sortable(),
+                Tables\Columns\TextColumn::make('contract_no')->label('Contract No')->searchable()->weight('bold')->sortable()->copyable(),
                 Tables\Columns\TextColumn::make('customer.full_name')->label('Client')->searchable(),
                 Tables\Columns\TextColumn::make('title')->limit(28)->searchable(),
                 Tables\Columns\TextColumn::make('contract_value')->money('LKR')->sortable(),
@@ -139,6 +180,8 @@ class ServiceContractResource extends Resource
                 Tables\Columns\TextColumn::make('status')->badge(),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->recordUrl(fn (ServiceContract $record): string => static::getUrl('view', ['record' => $record]))
             ->emptyStateHeading('No construction contracts yet')
             ->emptyStateDescription('Create a BOQ Quotation and convert it into a Service Contract to track milestones and job costing.')

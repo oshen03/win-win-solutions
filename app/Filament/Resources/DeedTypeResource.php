@@ -39,6 +39,8 @@ class DeedTypeResource extends Resource
                 Tables\Columns\IconColumn::make('requires_government_consent')->label('Gov. Consent')->boolean(),
                 Tables\Columns\IconColumn::make('is_active')->boolean(),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),

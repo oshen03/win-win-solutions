@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Clusters\Configurations;
 use App\Filament\Resources\BranchResource\Pages;
 use App\Models\Branch;
+use App\Support\SriLankanPhone;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -41,12 +42,18 @@ class BranchResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('code')->searchable()->sortable()->weight('bold')->color('primary'),
-                Tables\Columns\TextColumn::make('name')->searchable()->sortable(),
-                Tables\Columns\TextColumn::make('phone')->searchable(),
-                Tables\Columns\TextColumn::make('address')->limit(40),
-                Tables\Columns\IconColumn::make('is_active')->boolean(),
+                Tables\Columns\TextColumn::make('code')->label('Code')->searchable()->sortable()->weight('bold')->color('primary')->copyable(),
+                Tables\Columns\TextColumn::make('name')->label('Branch Name')->searchable()->sortable(),
+                Tables\Columns\TextColumn::make('phone')
+                    ->label('Phone')
+                    ->searchable()
+                    ->copyable()
+                    ->description(fn (Branch $record) => SriLankanPhone::quickActionLinksHtml($record->phone)),
+                Tables\Columns\TextColumn::make('address')->label('Address')->limit(40),
+                Tables\Columns\IconColumn::make('is_active')->label('Active')->boolean(),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),

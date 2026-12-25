@@ -233,7 +233,8 @@ class BlockOutPlanResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
-                    ->color('primary'),
+                    ->color('primary')
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('project.name')
                     ->label('Project')
                     ->searchable()
@@ -260,6 +261,8 @@ class BlockOutPlanResource extends Resource
                         'success' => 'Active',
                     ]),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('project_id')
                     ->label('Project')

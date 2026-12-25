@@ -10,6 +10,7 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class PropertyAdResource extends Resource
@@ -27,6 +28,35 @@ class PropertyAdResource extends Resource
     protected static ?string $pluralModelLabel = 'Artwork & Property Ads';
 
     protected static ?int $navigationSort = 5;
+
+    protected static ?string $recordTitleAttribute = 'title';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['title', 'location', 'category', 'badge', 'price_text'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var PropertyAd $record */
+        return (string) $record->title;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var PropertyAd $record */
+        return array_filter([
+            'Location' => $record->location,
+            'Category' => $record->category,
+            'Price' => $record->price_text,
+        ]);
+    }
 
     public static function form(Form $form): Form
     {
@@ -232,6 +262,8 @@ class PropertyAdResource extends Resource
                     ->sortable(),
             ])
             ->defaultSort('sort_order', 'asc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('category')
                     ->options([

@@ -18,6 +18,8 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class QuotationResource extends Resource
 {
@@ -30,6 +32,40 @@ class QuotationResource extends Resource
     protected static ?string $navigationLabel = 'BOQ Quotations';
 
     protected static ?int $navigationSort = 2;
+
+    protected static ?string $recordTitleAttribute = 'quotation_no';
+
+    /**
+     * @return list<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['quotation_no', 'title', 'site_location', 'customer.full_name', 'customer.customer_code'];
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with(['customer']);
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var Quotation $record */
+        return "{$record->quotation_no} — {$record->title}";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        /** @var Quotation $record */
+        return array_filter([
+            'Client' => $record->customer?->full_name,
+            'Total' => 'Rs. ' . number_format((float) $record->grand_total, 2),
+            'Status' => Quotation::STATUSES[$record->status] ?? $record->status,
+        ]);
+    }
 
     public static function form(Form $form): Form
     {
@@ -171,7 +207,7 @@ class QuotationResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('quotation_no')->searchable()->weight('bold')->sortable(),
+                Tables\Columns\TextColumn::make('quotation_no')->label('Quotation No')->searchable()->weight('bold')->sortable()->copyable(),
                 Tables\Columns\TextColumn::make('customer.full_name')->label('Client')->searchable(),
                 Tables\Columns\TextColumn::make('vertical')->badge(),
                 Tables\Columns\TextColumn::make('title')->limit(30)->searchable(),
@@ -187,6 +223,8 @@ class QuotationResource extends Resource
                     }),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->emptyStateHeading('No BOQ quotations yet')
             ->emptyStateDescription('Create a quotation from the BOQ Rate Library, send it to the client, and convert approved quotes to a Service Contract.')
             ->actions([

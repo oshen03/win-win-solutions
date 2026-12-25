@@ -109,7 +109,8 @@ class PrivacyConsentResource extends Resource
                 Tables\Columns\TextColumn::make('phone')
                     ->label('Phone')
                     ->default('—')
-                    ->searchable(),
+                    ->searchable()
+                    ->copyable(fn (PrivacyConsent $record): bool => filled($record->phone)),
                 Tables\Columns\TextColumn::make('email')
                     ->label('Email')
                     ->default('—')
@@ -148,6 +149,8 @@ class PrivacyConsentResource extends Resource
                     ->toggleable(),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('form_source')
                     ->label('Form Source')

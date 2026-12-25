@@ -98,6 +98,8 @@ class BrokerageInspectionResource extends Resource
                         'secondary' => 'No Show',
                     ]),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('status'),
                 Tables\Filters\SelectFilter::make('agent_user_id')

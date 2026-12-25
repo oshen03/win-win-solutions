@@ -99,6 +99,8 @@ class ActivityLogResource extends Resource
                     ->searchable(),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('event')
                     ->options([

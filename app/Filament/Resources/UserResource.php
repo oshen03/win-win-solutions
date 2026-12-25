@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
+use App\Support\SriLankanPhone;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -88,7 +89,15 @@ class UserResource extends Resource
                     ->weight('bold'),
                 Tables\Columns\TextColumn::make('email')
                     ->label('Email')
-                    ->searchable(),
+                    ->searchable()
+                    ->copyable(),
+                Tables\Columns\TextColumn::make('phone')
+                    ->label('Phone')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('—')
+                    ->description(fn (User $record) => SriLankanPhone::quickActionLinksHtml($record->phone))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('designation')
                     ->label('Designation')
                     ->sortable(),
@@ -105,6 +114,8 @@ class UserResource extends Resource
                     ->dateTime('d M Y')
                     ->sortable(),
             ])
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('branch')
                     ->options([

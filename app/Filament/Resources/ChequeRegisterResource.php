@@ -37,10 +37,12 @@ class ChequeRegisterResource extends Resource
                     ->label('Cheque No')
                     ->searchable()
                     ->weight('bold')
-                    ->sortable(),
+                    ->sortable()
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('paymentReceipt.receipt_no')
                     ->label('Receipt No')
-                    ->searchable(),
+                    ->searchable()
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('customer.full_name')
                     ->label('Customer')
                     ->default(fn (ChequeRegister $r): string => $r->paymentReceipt?->payer_name ?? 'N/A')
@@ -68,6 +70,8 @@ class ChequeRegisterResource extends Resource
                     }),
             ])
             ->defaultSort('cheque_date', 'asc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
                     ->options(ChequeRegister::STATUSES),

@@ -31,8 +31,13 @@ class PayrollItemsRelationManager extends RelationManager
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('staffProfile.employee_code')->label('Code')->weight('bold'),
+                Tables\Columns\TextColumn::make('staffProfile.employee_code')->label('Code')->weight('bold')->copyable(),
                 Tables\Columns\TextColumn::make('staffProfile.full_name')->label('Employee'),
+                Tables\Columns\TextColumn::make('staffProfile.bank_account_no')
+                    ->label('Bank Account No')
+                    ->copyable()
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('basic_salary')->money('LKR'),
                 Tables\Columns\TextColumn::make('gross_earnings')->label('Gross')->money('LKR'),
                 Tables\Columns\TextColumn::make('no_pay_deduction')->label('No-Pay')->money('LKR'),

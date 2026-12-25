@@ -171,22 +171,6 @@ export function SiteFooter() {
 
         {/* Oversized Editorial Bottom Wordmark (Reference Style) */}
         <div className="relative mt-14 px-2 py-4 sm:mt-20 sm:px-6 sm:py-6">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-0 top-0 h-5 w-5 border-l border-t border-white/25"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 h-5 w-5 border-r border-t border-white/25"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 h-5 w-5 border-b border-l border-white/25"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 right-0 h-5 w-5 border-b border-r border-white/25"
-          />
           <div aria-hidden="true" className="select-none text-center">
             <p className="font-heading text-[clamp(3.2rem,14.5vw,11.5rem)] font-black leading-[0.86] tracking-[-0.04em] text-white">
               WIN WIN

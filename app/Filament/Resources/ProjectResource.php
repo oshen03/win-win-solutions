@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Exports\ProjectFeasibilityExport;
 use App\Filament\Resources\ProjectResource\Pages;
+use App\Filament\Support\TabValidationBadge;
 use App\Models\LandOwner;
 use App\Models\Project;
 use App\Services\LandExtentConverter;
@@ -72,6 +73,8 @@ class ProjectResource extends Resource
                         // TAB 1: Basic & Location Info
                         Forms\Components\Tabs\Tab::make('1. Basic & Location Info')
                             ->icon('heroicon-o-map-pin')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Project Identification & Dates')
                                     ->columns(3)
@@ -232,6 +235,8 @@ class ProjectResource extends Resource
                         // TAB 2: Land Owners
                         Forms\Components\Tabs\Tab::make('2. Land Owners')
                             ->icon('heroicon-o-users')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Registered Land Owners (Multi-Owner Registry)')
                                     ->description('Add one or more legal owners with NIC, contact details, address, and ownership share percentage.')
@@ -374,6 +379,8 @@ class ProjectResource extends Resource
                         // TAB 3: Extents & Pricing
                         Forms\Components\Tabs\Tab::make('3. Extents & Pricing')
                             ->icon('heroicon-o-calculator')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Survey Extent (Acres / Roods / Perches)')
                                     ->description('Input Acres, Roods, and Perches. Total perches and decimal acres recalculate live via LandExtentConverter.')
@@ -496,6 +503,8 @@ class ProjectResource extends Resource
                         // TAB 4: Document Vault
                         Forms\Components\Tabs\Tab::make('4. Document Vault')
                             ->icon('heroicon-o-folder-open')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Survey Plan & Title Deed Metadata')
                                     ->columns(3)
@@ -541,6 +550,8 @@ class ProjectResource extends Resource
                         // TAB 5: Cost Estimation & BOQ
                         Forms\Components\Tabs\Tab::make('5. Cost BOQ')
                             ->icon('heroicon-o-banknotes')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Multi-Category Cost BOQ Ledger')
                                     ->description('Enter budgeted and actual costs. Cumulative costs and cost-per-perch auto-calculate upon save.')
@@ -580,6 +591,8 @@ class ProjectResource extends Resource
                         // TAB 6: Milestones & Approval
                         Forms\Components\Tabs\Tab::make('6. Milestones & Approval')
                             ->icon('heroicon-o-chart-bar')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Development Milestones Tracker')
                                     ->schema([
@@ -635,6 +648,8 @@ class ProjectResource extends Resource
                         // TAB 7: Sales Pricing & Lots
                         Forms\Components\Tabs\Tab::make('7. Sales & Lots')
                             ->icon('heroicon-o-squares-2x2')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Sales & Revenue Overview')
                                     ->columns(4)
@@ -687,6 +702,8 @@ class ProjectResource extends Resource
                         // TAB 8: Financial Feasibility
                         Forms\Components\Tabs\Tab::make('8. Feasibility & ROI')
                             ->icon('heroicon-o-presentation-chart-line')
+                            ->badge(TabValidationBadge::forTab())
+                            ->badgeColor('danger')
                             ->schema([
                                 Forms\Components\Section::make('Return on Investment (ROI) Metrics')
                                     ->columns(4)
@@ -731,7 +748,8 @@ class ProjectResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
-                    ->color('primary'),
+                    ->color('primary')
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('name')
                     ->label('Project Name')
                     ->searchable()
@@ -787,6 +805,8 @@ class ProjectResource extends Resource
                     ]),
             ])
             ->recordUrl(fn (Project $record): string => static::getUrl('view', ['record' => $record]))
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->emptyStateHeading('No land projects in this stage')
             ->emptyStateDescription('Start by adding a New Project or capturing a Land Lead from the field.')
             ->filters([

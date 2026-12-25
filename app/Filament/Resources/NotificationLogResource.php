@@ -47,7 +47,7 @@ class NotificationLogResource extends Resource
                 Tables\Columns\TextColumn::make('channel')->badge()->color(fn (string $state): string => $state === 'sms' ? 'info' : 'primary'),
                 Tables\Columns\TextColumn::make('event_type')->label('Event')->badge(),
                 Tables\Columns\TextColumn::make('recipient_name')->placeholder('—')->searchable(),
-                Tables\Columns\TextColumn::make('recipient_contact')->label('To')->searchable(),
+                Tables\Columns\TextColumn::make('recipient_contact')->label('To')->searchable()->copyable(),
                 Tables\Columns\TextColumn::make('message_body')->label('Message')->limit(50),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
@@ -60,6 +60,8 @@ class NotificationLogResource extends Resource
                     }),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('channel')->options(NotificationLog::CHANNELS),
                 Tables\Filters\SelectFilter::make('status')->options(NotificationLog::STATUSES),

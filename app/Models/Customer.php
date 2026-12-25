@@ -25,6 +25,26 @@ class Customer extends Model
         'Company' => 'Company / Corporate',
     ];
 
+    public const GENDERS = [
+        'Male' => 'Male',
+        'Female' => 'Female',
+        'Other' => 'Other',
+    ];
+
+    public const CO_BUYER_RELATIONSHIPS = [
+        'Spouse' => 'Spouse',
+        'Father' => 'Father',
+        'Mother' => 'Mother',
+        'Son' => 'Son',
+        'Daughter' => 'Daughter',
+        'Brother' => 'Brother',
+        'Sister' => 'Sister',
+        'Business Partner' => 'Business Partner',
+        'Joint Investor' => 'Joint Investor',
+        'Relative' => 'Relative',
+        'Other' => 'Other',
+    ];
+
     public const CUSTOMER_TYPES = [
         'Individual' => 'Individual',
         'Corporate' => 'Corporate Entity',

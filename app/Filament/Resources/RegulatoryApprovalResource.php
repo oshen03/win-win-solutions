@@ -89,7 +89,7 @@ class RegulatoryApprovalResource extends Resource
                     ->badge(),
                 Tables\Columns\TextColumn::make('authority_name')
                     ->default(fn (RegulatoryApproval $record): string => $record->localAuthority?->name ?? 'N/A'),
-                Tables\Columns\TextColumn::make('application_ref_no')->placeholder('—'),
+                Tables\Columns\TextColumn::make('application_ref_no')->label('Application Ref No')->placeholder('—')->copyable(),
                 Tables\Columns\TextColumn::make('expected_clearance_date')->date('d M Y')->placeholder('—'),
                 Tables\Columns\TextColumn::make('expiry_date')->date('d M Y')->placeholder('—'),
                 Tables\Columns\TextColumn::make('status')->badge()->color(fn (?string $state): string => match ($state) {
@@ -101,6 +101,8 @@ class RegulatoryApprovalResource extends Resource
                 }),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),

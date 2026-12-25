@@ -8,6 +8,7 @@ use App\Models\StaffLeave;
 use App\Services\PayrollService;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -41,22 +42,39 @@ class StaffLeaveResource extends Resource
                     ->preload()
                     ->required(),
                 Forms\Components\Select::make('leave_type')
+                    ->label('Leave Type')
                     ->options(StaffLeave::LEAVE_TYPES)
                     ->default('Annual')
                     ->required(),
-                Forms\Components\DatePicker::make('start_date')->required(),
-                Forms\Components\DatePicker::make('end_date')->required(),
+                Forms\Components\DatePicker::make('start_date')
+                    ->label('Start Date')
+                    ->required()
+                    ->live(),
+                Forms\Components\DatePicker::make('end_date')
+                    ->label('End Date')
+                    ->required()
+                    ->minDate(fn (Get $get) => $get('start_date') ?: null)
+                    ->afterOrEqual('start_date')
+                    ->validationMessages([
+                        'after_or_equal' => 'End date must be on or after the start date.',
+                    ]),
                 Forms\Components\TextInput::make('days_count')
-                    ->label('Days (supports 0.5 half-day)')
+                    ->label('Number of Days (supports 0.5 half-day)')
                     ->numeric()
                     ->step(0.5)
+                    ->minValue(0.5)
                     ->default(1.0)
                     ->required(),
                 Forms\Components\FileUpload::make('attachment_path')
                     ->label('Medical / Supporting Attachment')
                     ->disk('public')
                     ->directory('hr/leaves'),
-                Forms\Components\Textarea::make('reason')->required()->rows(2)->columnSpanFull(),
+                Forms\Components\Textarea::make('reason')
+                    ->label('Reason')
+                    ->placeholder('Brief reason for leave request')
+                    ->required()
+                    ->rows(2)
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -77,6 +95,8 @@ class StaffLeaveResource extends Resource
                 }),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->actions([
                 Tables\Actions\Action::make('approve')
                     ->label('Approve')

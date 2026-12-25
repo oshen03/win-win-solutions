@@ -5,13 +5,17 @@ namespace App\Filament\Resources;
 use App\Filament\Clusters\HR;
 use App\Filament\Resources\StaffSalaryAdvanceResource\Pages;
 use App\Models\ExpenseVoucher;
+use App\Models\StaffProfile;
 use App\Models\StaffSalaryAdvance;
+use App\Services\SystemSettingsService;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
 
 class StaffSalaryAdvanceResource extends Resource
 {
@@ -39,18 +43,44 @@ class StaffSalaryAdvanceResource extends Resource
                     ->relationship('staffProfile', 'full_name')
                     ->searchable()
                     ->preload()
+                    ->required()
+                    ->live(),
+                Forms\Components\DatePicker::make('advance_date')
+                    ->label('Advance Date')
+                    ->default(now())
                     ->required(),
-                Forms\Components\DatePicker::make('advance_date')->default(now())->required(),
-                Forms\Components\TextInput::make('amount')->numeric()->prefix('Rs.')->required(),
+                Forms\Components\TextInput::make('amount')
+                    ->label('Advance Amount')
+                    ->numeric()
+                    ->minValue(1)
+                    ->prefix('Rs.')
+                    ->placeholder('e.g. 25000')
+                    ->required()
+                    ->live(onBlur: true)
+                    ->helperText(fn (Get $get): ?HtmlString => static::buildAdvanceWarningHelper(
+                        $get('staff_profile_id') ? StaffProfile::find($get('staff_profile_id')) : null,
+                        $get('amount'),
+                    )),
                 Forms\Components\TextInput::make('deduct_in_month')
                     ->label('Recover in Month (YYYY-MM)')
-                    ->default(now()->format('Y-m'))
+                    ->placeholder(fn (): string => now()->addMonthNoOverflow()->format('Y-m'))
+                    ->default(fn (): string => now()->addMonthNoOverflow()->format('Y-m'))
+                    ->regex('/^\d{4}-(0[1-9]|1[0-2])$/')
+                    ->validationMessages([
+                        'regex' => 'Enter recovery month in YYYY-MM format (e.g. ' . now()->addMonthNoOverflow()->format('Y-m') . ').',
+                    ])
                     ->required(),
                 Forms\Components\Select::make('status')
+                    ->label('Status')
                     ->options(StaffSalaryAdvance::STATUSES)
                     ->default('Pending')
                     ->required(),
-                Forms\Components\Textarea::make('reason')->required()->rows(2)->columnSpanFull(),
+                Forms\Components\Textarea::make('reason')
+                    ->label('Reason')
+                    ->placeholder('Purpose of salary advance')
+                    ->required()
+                    ->rows(2)
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -63,9 +93,11 @@ class StaffSalaryAdvanceResource extends Resource
                 Tables\Columns\TextColumn::make('amount')->money('LKR')->weight('bold'),
                 Tables\Columns\TextColumn::make('deduct_in_month')->label('Deduct Month'),
                 Tables\Columns\TextColumn::make('status')->badge(),
-                Tables\Columns\TextColumn::make('expenseVoucher.voucher_no')->label('Voucher')->placeholder('—'),
+                Tables\Columns\TextColumn::make('expenseVoucher.voucher_no')->label('Voucher')->placeholder('—')->copyable(),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->actions([
                 Tables\Actions\Action::make('approve')
                     ->label('Approve')
@@ -110,5 +142,42 @@ class StaffSalaryAdvanceResource extends Resource
         return [
             'index' => Pages\ManageStaffSalaryAdvances::route('/'),
         ];
+    }
+
+    public static function buildAdvanceWarningHelper(?StaffProfile $staff, mixed $amount): ?HtmlString
+    {
+        if (! $staff) {
+            return null;
+        }
+
+        $basicSalary = (float) $staff->basic_salary;
+        $limitPct = max(1.0, app(SystemSettingsService::class)->getFloat('salary_advance_warning_pct', 50.0));
+
+        if ($basicSalary <= 0) {
+            return new HtmlString('<span class="text-gray-500 dark:text-gray-400">Basic salary not set on staff profile.</span>');
+        }
+
+        $threshold = round($basicSalary * ($limitPct / 100), 2);
+        $requested = is_numeric($amount) ? (float) $amount : 0.0;
+
+        if ($requested > $threshold) {
+            $pctOfBasic = round(($requested / $basicSalary) * 100, 1);
+
+            return new HtmlString(sprintf(
+                '<span class="font-medium text-warning-600 dark:text-warning-400">Warning: Rs. %s is %.1f%% of basic salary (Rs. %s), exceeding the %.0f%% guideline (Rs. %s). Submission is still allowed with approval.</span>',
+                number_format($requested, 2),
+                $pctOfBasic,
+                number_format($basicSalary, 2),
+                $limitPct,
+                number_format($threshold, 2),
+            ));
+        }
+
+        return new HtmlString(sprintf(
+            '<span class="text-gray-500 dark:text-gray-400">Basic salary: Rs. %s • %.0f%% guideline: Rs. %s</span>',
+            number_format($basicSalary, 2),
+            $limitPct,
+            number_format($threshold, 2),
+        ));
     }
 }

@@ -130,7 +130,8 @@ class ExpenseVoucherResource extends Resource
                     ->label('Voucher No')
                     ->searchable()
                     ->weight('bold')
-                    ->sortable(),
+                    ->sortable()
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('expense_date')
                     ->label('Date')
                     ->date('d M Y')
@@ -138,7 +139,8 @@ class ExpenseVoucherResource extends Resource
                 Tables\Columns\TextColumn::make('project.code')
                     ->label('Project')
                     ->default('General')
-                    ->sortable(),
+                    ->sortable()
+                    ->copyable(fn (ExpenseVoucher $record): bool => filled($record->project?->code)),
                 Tables\Columns\TextColumn::make('costCategory.name')
                     ->label('Category')
                     ->limit(26),
@@ -164,6 +166,8 @@ class ExpenseVoucherResource extends Resource
                     }),
             ])
             ->defaultSort('id', 'desc')
+            ->persistFiltersInSession()
+            ->persistSearchInSession()
             ->filters([
                 Tables\Filters\SelectFilter::make('project_id')
                     ->label('Project')
