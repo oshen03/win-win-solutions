@@ -135,7 +135,7 @@ export default async function HomePage() {
       <FeaturedPropertiesSection propertyAds={data.propertyAds} />
 
       {/* ===================== REAL ESTATE HIGHLIGHTS ===================== */}
-      <section className="relative overflow-hidden border-y border-white/10 bg-[#0B0B0B] py-20 text-white sm:py-24">
+      <section className="relative overflow-hidden border-y border-white/10 bg-[#14151A] py-20 text-white sm:py-24">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[42rem] -translate-x-1/2 rounded-full bg-brand-red/10 blur-3xl"
@@ -153,7 +153,7 @@ export default async function HomePage() {
                 </span>
               </h2>
             </div>
-            <p className="max-w-md text-sm leading-relaxed text-neutral-400">
+            <p className="max-w-md text-sm leading-relaxed text-neutral-300">
               Every plot and project is overseen by licensed officers from
               initial survey verification to final deed handover.
             </p>
@@ -167,15 +167,15 @@ export default async function HomePage() {
               return (
                 <div
                   key={item.id}
-                  className="group rounded-2xl border border-white/10 bg-[#141416] p-8 transition-all duration-300 hover:-translate-y-1 hover:border-brand-red/50 hover:bg-[#19191C] hover:shadow-2xl"
+                  className="group rounded-2xl border border-white/15 bg-white p-8 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
                 >
-                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-red/15 text-[#F04445] transition-colors duration-300 group-hover:bg-brand-red group-hover:text-white">
+                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-red/10 text-brand-red transition-colors duration-300 group-hover:bg-brand-red group-hover:text-white">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h3 className="font-heading text-lg font-bold text-white">
+                  <h3 className="font-heading text-lg font-bold text-[#0B0B0B]">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-400">
+                  <p className="mt-2 text-sm leading-relaxed text-[#525252]">
                     {item.description}
                   </p>
                 </div>
