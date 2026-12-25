@@ -178,6 +178,20 @@ class ChainOfResponsibilityAndPasswordSecurityTest extends TestCase
                 $this->assertSame('noreply@winwinsolutions.lk', $mail->from[0] ?? null);
                 $this->assertStringContainsString('/admin/password-reset/reset', $notification->url);
 
+                $html = (string) $mail->render();
+                $this->assertStringContainsString('/images/brand/winwin-logo-pdf.png', $html);
+                $this->assertStringContainsString('WIN WIN SOLUTIONS', $html);
+                $this->assertStringContainsString('Reset My Password', $html);
+                $this->assertStringContainsString('#E53935', $html);
+
+                $notifHtml = view('emails.notification', [
+                    'subjectLine' => 'Payment Received',
+                    'recipientName' => 'Test Customer',
+                    'bodyText' => 'Thank you for your payment.',
+                ])->render();
+                $this->assertStringContainsString('/images/brand/winwin-logo-pdf.png', $notifHtml);
+                $this->assertStringContainsString('Payment Received', $notifHtml);
+
                 return true;
             },
         );
@@ -361,6 +375,10 @@ class ChainOfResponsibilityAndPasswordSecurityTest extends TestCase
 
         $this->actingAs($director);
 
+        // Profile renders inside the full admin panel layout (not standalone simple password-reset card)
+        $this->assertFalse(EditProfile::isSimple());
+        $this->get('/admin/profile')->assertSuccessful()->assertSee('Account Details')->assertSee('Change Password');
+
         // Wrong current password fails validation and does NOT update password
         Livewire::test(EditProfile::class)
             ->assertSuccessful()
@@ -376,21 +394,25 @@ class ChainOfResponsibilityAndPasswordSecurityTest extends TestCase
 
         $this->assertTrue(Hash::check('CurrentPass@123', $director->fresh()->password));
 
-        // Valid current password succeeds; tampered email is ignored/preserved
+        // Valid current password succeeds; phone updates, tampered email/designation are ignored
         Livewire::test(EditProfile::class)
             ->fillForm([
                 'name' => 'Self Renamed Director',
+                'phone' => '0771234567',
                 'current_password' => 'CurrentPass@123',
                 'password' => 'BrandNewPass@456',
                 'passwordConfirmation' => 'BrandNewPass@456',
             ])
             ->set('data.email', 'tampered.self@winwinsolutions.lk')
+            ->set('data.designation', 'Super Admin')
             ->call('save')
             ->assertHasNoFormErrors();
 
         $director->refresh();
         $this->assertSame('Self Renamed Director', $director->name);
+        $this->assertSame('0771234567', $director->phone);
         $this->assertSame($originalEmail, $director->email);
+        $this->assertSame('Director', $director->designation);
         $this->assertTrue(Hash::check('BrandNewPass@456', $director->password));
 
         $this->assertTrue(

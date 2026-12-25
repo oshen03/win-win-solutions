@@ -111,9 +111,16 @@ class SendOutboundNotificationJob implements ShouldQueue
         }
 
         try {
-            Mail::raw($log->message_body, function ($message) use ($log): void {
+            $subject = $log->subject ?: 'Win Win Solutions Notification';
+
+            Mail::send('emails.notification', [
+                'subjectLine' => $subject,
+                'recipientName' => $log->recipient_name,
+                'bodyText' => $log->message_body,
+                'badgeText' => strtoupper(str_replace('_', ' ', (string) ($log->event_type ?: 'Notification'))),
+            ], function ($message) use ($log, $subject): void {
                 $message->to($log->recipient_contact)
-                    ->subject($log->subject ?: 'Win Win Solutions Notification');
+                    ->subject($subject);
             });
 
             $log->update([

@@ -6,7 +6,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Synchronous password reset notification for Win Win Solutions ERP.
+ * Synchronous branded password reset notification for Win Win Solutions ERP.
  *
  * Intentionally does NOT implement ShouldQueue so password resets deliver
  * immediately on shared hosting environments without a persistent queue worker.
@@ -36,15 +36,16 @@ class AdminResetPasswordNotification extends Notification
         $message = (new MailMessage)
             ->from($fromAddress, $fromName)
             ->subject('Reset Your Win Win Solutions ERP Password')
-            ->greeting('Hello' . (! empty($notifiable->name) ? ' ' . $notifiable->name : '') . ',')
-            ->line(
-                $this->initiatedByAdmin
-                    ? 'A Super Administrator has initiated a password reset for your Win Win Solutions ERP account.'
-                    : 'You are receiving this email because we received a password reset request for your Win Win Solutions ERP account.'
-            )
-            ->action('Reset Password', $this->url)
-            ->line("This password reset link will expire in {$expireMinutes} minutes.")
-            ->line('If you did not request a password reset, no further action is required and your password remains unchanged.');
+            ->view(
+                ['emails.auth.password-reset', 'emails.auth.password-reset-text'],
+                [
+                    'recipientName' => (string) ($notifiable->name ?? ''),
+                    'recipientEmail' => (string) ($notifiable->email ?? ''),
+                    'resetUrl' => $this->url,
+                    'expireMinutes' => $expireMinutes,
+                    'initiatedByAdmin' => $this->initiatedByAdmin,
+                ],
+            );
 
         $noreplyMailer = config('mail.noreply.mailer');
         if (is_string($noreplyMailer) && $noreplyMailer !== '') {

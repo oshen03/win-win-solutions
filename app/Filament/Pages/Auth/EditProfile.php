@@ -5,6 +5,8 @@ namespace App\Filament\Pages\Auth;
 use App\Models\User;
 use App\Support\RoleAccess;
 use Filament\Forms\Components\Component;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -16,15 +18,55 @@ class EditProfile extends BaseEditProfile
 {
     private bool $passwordWasUpdated = false;
 
+    public static function getLabel(): string
+    {
+        return 'My Profile';
+    }
+
     public function form(Form $form): Form
     {
         return $form
             ->schema([
-                $this->getNameFormComponent(),
-                $this->getEmailFormComponent(),
-                $this->getCurrentPasswordFormComponent(),
-                $this->getPasswordFormComponent(),
-                $this->getPasswordConfirmationFormComponent(),
+                Section::make('Account Details')
+                    ->description('Your ERP account information and assigned access level.')
+                    ->icon('heroicon-o-user-circle')
+                    ->columns(2)
+                    ->schema([
+                        $this->getNameFormComponent(),
+                        $this->getEmailFormComponent(),
+                        TextInput::make('phone')
+                            ->label('Phone Number')
+                            ->tel()
+                            ->maxLength(30)
+                            ->placeholder('07X XXXXXXX'),
+                        TextInput::make('designation')
+                            ->label('Designation')
+                            ->maxLength(120)
+                            ->disabled(fn (): bool => ! RoleAccess::isSuperAdmin($this->getAuthUser()))
+                            ->dehydrated(fn (): bool => RoleAccess::isSuperAdmin($this->getAuthUser())),
+                        Placeholder::make('branch_display')
+                            ->label('Assigned Branch')
+                            ->content(fn (): string => (string) ($this->getAuthUser()?->branch ?: 'Head Office')),
+                        Placeholder::make('roles_display')
+                            ->label('Assigned Roles')
+                            ->content(function (): string {
+                                $roles = $this->getAuthUser()?->getRoleNames()->values()->all() ?? [];
+
+                                return $roles !== [] ? implode(', ', $roles) : 'No role assigned';
+                            }),
+                    ]),
+
+                Section::make('Change Password')
+                    ->description('Leave blank unless you want to update your password. Current password verification is required.')
+                    ->icon('heroicon-o-lock-closed')
+                    ->collapsible()
+                    ->collapsed()
+                    ->columns(1)
+                    ->schema([
+                        $this->getCurrentPasswordFormComponent(),
+                        $this->getPasswordFormComponent(),
+                        $this->getPasswordConfirmationFormComponent(),
+                    ]),
             ]);
     }
 
@@ -63,7 +105,7 @@ class EditProfile extends BaseEditProfile
         $user = $this->getAuthUser();
 
         if (! RoleAccess::isSuperAdmin($user)) {
-            unset($data['email']);
+            unset($data['email'], $data['designation']);
         }
 
         $this->passwordWasUpdated = array_key_exists('password', $data) && filled($data['password']);

@@ -7,9 +7,11 @@ use App\Notifications\AdminResetPasswordNotification;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Notifications\Notification;
 use Filament\Pages\Auth\PasswordReset\RequestPasswordReset as BaseRequestPasswordReset;
 use Illuminate\Auth\Events\PasswordResetLinkSent;
 use Illuminate\Contracts\Auth\CanResetPassword;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 
 class RequestPasswordReset extends BaseRequestPasswordReset
@@ -27,10 +29,11 @@ class RequestPasswordReset extends BaseRequestPasswordReset
         }
 
         $data = $this->form->getState();
+        $deliveryFailed = false;
 
         $status = Password::broker(Filament::getAuthPasswordBroker())->sendResetLink(
             $this->getCredentialsFromFormData($data),
-            function (CanResetPassword $user, string $token): void {
+            function (CanResetPassword $user, string $token) use (&$deliveryFailed): void {
                 if (
                     ($user instanceof FilamentUser) &&
                     (! $user->canAccessPanel(Filament::getCurrentPanel()))
@@ -40,11 +43,21 @@ class RequestPasswordReset extends BaseRequestPasswordReset
 
                 $url = Filament::getResetPasswordUrl($token, $user);
 
-                $user->notifyNow(new AdminResetPasswordNotification(
-                    token: $token,
-                    url: $url,
-                    initiatedByAdmin: false,
-                ));
+                try {
+                    $user->notifyNow(new AdminResetPasswordNotification(
+                        token: $token,
+                        url: $url,
+                        initiatedByAdmin: false,
+                    ));
+                } catch (\Throwable $e) {
+                    $deliveryFailed = true;
+                    Log::error('Self-service password reset email failed', [
+                        'email' => $user->getEmailForPasswordReset(),
+                        'error' => $e->getMessage(),
+                    ]);
+
+                    return;
+                }
 
                 if ($user instanceof User) {
                     activity('auth')
@@ -64,6 +77,16 @@ class RequestPasswordReset extends BaseRequestPasswordReset
                 }
             },
         );
+
+        if ($deliveryFailed) {
+            Notification::make()
+                ->title('Could not send password reset email')
+                ->body('Our mail server could not deliver the reset email right now. Please try again shortly or contact a Super Admin.')
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         if ($status !== Password::RESET_LINK_SENT) {
             $this->getFailureNotification($status)?->send();

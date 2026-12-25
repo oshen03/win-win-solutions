@@ -17,6 +17,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 
 class UserResource extends Resource
@@ -226,11 +227,29 @@ class UserResource extends Resource
             ? $panel->getResetPasswordUrl($token, $target)
             : url('/admin/password-reset/reset?token=' . urlencode($token) . '&email=' . urlencode($target->email));
 
-        $target->notifyNow(new AdminResetPasswordNotification(
-            token: $token,
-            url: $url,
-            initiatedByAdmin: true,
-        ));
+        try {
+            $target->notifyNow(new AdminResetPasswordNotification(
+                token: $token,
+                url: $url,
+                initiatedByAdmin: true,
+            ));
+        } catch (\Throwable $e) {
+            Log::error('Admin password reset email failed', [
+                'actor_id' => $actor?->id,
+                'target_id' => $target->id,
+                'target_email' => $target->email,
+                'error' => $e->getMessage(),
+            ]);
+
+            Notification::make()
+                ->title('Could not send password reset email')
+                ->body('Mail server rejected or failed the connection. Check MAIL_* settings in .env and laravel.log.')
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        }
 
         activity('auth')
             ->causedBy($actor)
