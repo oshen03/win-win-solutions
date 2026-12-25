@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Resources\ProjectReservationResource;
 use App\Filament\Widgets\LeadPipelineChartWidget;
 use App\Filament\Widgets\MarketingRoiWidget;
@@ -38,6 +40,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->passwordReset(RequestPasswordReset::class)
+            ->profile(EditProfile::class)
             ->brandName('Win Win Solutions')
             ->brandLogo(fn () => view('filament.components.brand-logo'))
             ->brandLogoHeight('2.8rem')

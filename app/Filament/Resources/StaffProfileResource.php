@@ -13,8 +13,11 @@ use App\Models\StaffProfile;
 use App\Models\User;
 use App\Rules\ValidSriLankanId;
 use App\Services\PayrollService;
+use App\Support\RoleAccess;
 use App\Support\SriLankanIdentity;
 use App\Support\SriLankanPhone;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -234,7 +237,38 @@ class StaffProfileResource extends Resource
                                             ->preload(),
                                         Forms\Components\Select::make('user_id')
                                             ->label('Linked ERP Login User (Optional)')
-                                            ->relationship('user', 'email')
+                                            ->relationship(
+                                                name: 'user',
+                                                titleAttribute: 'email',
+                                                modifyQueryUsing: function (Builder $query, ?StaffProfile $record): Builder {
+                                                    $actor = auth()->user();
+
+                                                    if (RoleAccess::isSuperAdmin($actor)) {
+                                                        return $query;
+                                                    }
+
+                                                    $assignable = RoleAccess::assignableRolesFor($actor);
+
+                                                    return $query->where(function (Builder $q) use ($assignable, $record): void {
+                                                        $q->whereDoesntHave('roles', fn (Builder $rq) => $rq->whereNotIn('name', $assignable));
+
+                                                        if ($record?->user_id) {
+                                                            $q->orWhere('id', $record->user_id);
+                                                        }
+                                                    });
+                                                },
+                                            )
+                                            ->disabled(function (?StaffProfile $record): bool {
+                                                $actor = auth()->user();
+
+                                                if (RoleAccess::isSuperAdmin($actor)) {
+                                                    return false;
+                                                }
+
+                                                return $record !== null
+                                                    && $record->user_id !== null
+                                                    && ! RoleAccess::canManageUser($actor, $record->user);
+                                            })
                                             ->searchable()
                                             ->preload(),
                                         Forms\Components\DatePicker::make('joined_date')
@@ -412,7 +446,11 @@ class StaffProfileResource extends Resource
                     ->label('Create / Link ERP Login')
                     ->icon('heroicon-o-shield-check')
                     ->color('info')
-                    ->visible(fn (StaffProfile $record): bool => $record->user_id === null)
+                    ->visible(fn (StaffProfile $record): bool => $record->user_id === null
+                        && RoleAccess::hasAny(auth()->user(), RoleAccess::ADMIN)
+                        && RoleAccess::canManageStaffProfile(auth()->user(), $record))
+                    ->authorize(fn (StaffProfile $record): bool => RoleAccess::hasAny(auth()->user(), RoleAccess::ADMIN)
+                        && RoleAccess::canManageStaffProfile(auth()->user(), $record))
                     ->form(fn (StaffProfile $record): array => [
                         Forms\Components\TextInput::make('email')
                             ->email()
@@ -423,10 +461,13 @@ class StaffProfileResource extends Resource
                             ->password()
                             ->revealable()
                             ->required()
-                            ->minLength(6),
+                            ->minLength(8),
                         Forms\Components\Select::make('role')
                             ->label('Assign ERP Role')
-                            ->options(fn (): array => Role::query()->pluck('name', 'name')->all())
+                            ->options(fn (): array => Role::query()
+                                ->whereIn('name', RoleAccess::assignableRolesFor(auth()->user()))
+                                ->pluck('name', 'name')
+                                ->all())
                             ->default('Project Officer')
                             ->required(),
                     ])
@@ -447,6 +488,19 @@ class StaffProfileResource extends Resource
      */
     public static function provisionErpLogin(StaffProfile $record, array $data): User
     {
+        $actor = auth()->user();
+
+        if ($actor instanceof User) {
+            if (! RoleAccess::hasAny($actor, RoleAccess::ADMIN) || ! RoleAccess::canManageStaffProfile($actor, $record)) {
+                throw new AuthorizationException('You are not authorized to provision an ERP login for this staff profile.');
+            }
+
+            $requestedRole = (string) ($data['role'] ?? '');
+            if ($requestedRole === '' || ! RoleAccess::canAssignRoles($actor, [$requestedRole])) {
+                throw new AuthorizationException('You can only assign roles strictly lower than your own rank.');
+            }
+        }
+
         $user = User::create([
             'name' => $record->full_name,
             'email' => $data['email'],
@@ -462,6 +516,19 @@ class StaffProfileResource extends Resource
         }
 
         $record->update(['user_id' => $user->id]);
+
+        if ($actor instanceof User) {
+            activity('auth')
+                ->causedBy($actor)
+                ->performedOn($user)
+                ->event('erp_login_provisioned')
+                ->withProperties([
+                    'staff_profile_id' => $record->id,
+                    'role' => $data['role'] ?? null,
+                    'ip' => request()?->ip(),
+                ])
+                ->log("Provisioned ERP login {$user->email} for staff {$record->full_name}");
+        }
 
         return $user;
     }

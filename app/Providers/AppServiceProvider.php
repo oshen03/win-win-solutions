@@ -56,6 +56,7 @@ use App\Policies\StaffLeavePolicy;
 use App\Policies\StaffProfilePolicy;
 use App\Policies\StaffSalaryAdvancePolicy;
 use App\Policies\StaffSalesTargetPolicy;
+use App\Policies\UserPolicy;
 use App\Services\SystemSettingsService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -143,7 +144,7 @@ class AppServiceProvider extends ServiceProvider
             StaffSalesTarget::class => StaffSalesTargetPolicy::class,
 
             // Settings & Admin Only
-            User::class => AdminOnlyPolicy::class,
+            User::class => UserPolicy::class,
             Branch::class => AdminOnlyPolicy::class,
             LocalAuthority::class => AdminOnlyPolicy::class,
             DeedType::class => AdminOnlyPolicy::class,

@@ -4,13 +4,20 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
+use App\Notifications\AdminResetPasswordNotification;
+use App\Support\RoleAccess;
 use App\Support\SriLankanPhone;
+use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 
 class UserResource extends Resource
 {
@@ -41,7 +48,12 @@ class UserResource extends Resource
                             ->label('Email Address')
                             ->email()
                             ->required()
-                            ->unique(ignoreRecord: true),
+                            ->unique(ignoreRecord: true)
+                            ->disabled(fn (string $operation): bool => $operation === 'edit' && ! RoleAccess::isSuperAdmin(auth()->user()))
+                            ->dehydrated(fn (string $operation): bool => $operation === 'create' || RoleAccess::isSuperAdmin(auth()->user()))
+                            ->helperText(fn (string $operation): ?string => ($operation === 'edit' && ! RoleAccess::isSuperAdmin(auth()->user()))
+                                ? 'Only Super Admin can change an existing user\'s login email.'
+                                : null),
                         Forms\Components\TextInput::make('phone')
                             ->label('Phone Number')
                             ->tel()
@@ -61,19 +73,40 @@ class UserResource extends Resource
                             ->required(),
                         Forms\Components\Select::make('roles')
                             ->label('Assigned Roles & Permissions')
-                            ->relationship('roles', 'name')
+                            ->relationship(
+                                name: 'roles',
+                                titleAttribute: 'name',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->whereIn(
+                                    'name',
+                                    RoleAccess::assignableRolesFor(auth()->user()),
+                                ),
+                            )
                             ->multiple()
                             ->preload()
-                            ->required(),
+                            ->required()
+                            ->helperText(fn (): ?string => RoleAccess::isSuperAdmin(auth()->user())
+                                ? null
+                                : 'You can only assign roles strictly lower than your own rank.'),
                         Forms\Components\TextInput::make('password')
                             ->label('Password')
                             ->password()
+                            ->revealable()
+                            ->minLength(8)
                             ->dehydrateStateUsing(fn ($state) => Hash::make($state))
-                            ->dehydrated(fn ($state) => filled($state))
-                            ->required(fn (string $context): bool => $context === 'create'),
+                            ->dehydrated(fn (?string $state, string $operation): bool => filled($state)
+                                && ($operation === 'create' || RoleAccess::isSuperAdmin(auth()->user())))
+                            ->visible(fn (string $operation): bool => $operation === 'create' || RoleAccess::isSuperAdmin(auth()->user()))
+                            ->required(fn (string $context): bool => $context === 'create')
+                            ->helperText(fn (string $operation): ?string => $operation === 'edit'
+                                ? 'Leave blank to keep existing password. Only Super Admin can directly change another user\'s password.'
+                                : 'Initial password for the new account.'),
                         Forms\Components\Toggle::make('is_active')
                             ->label('Account Active')
-                            ->default(true),
+                            ->default(true)
+                            ->disabled(fn (?User $record): bool => $record !== null && $record->is(auth()->user()))
+                            ->helperText(fn (?User $record): ?string => ($record !== null && $record->is(auth()->user()))
+                                ? 'You cannot deactivate your own active account.'
+                                : null),
                     ]),
             ]);
     }
@@ -128,13 +161,92 @@ class UserResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('send_password_reset')
+                    ->label('Send Password Reset')
+                    ->icon('heroicon-o-key')
+                    ->color('warning')
+                    ->visible(fn (User $record): bool => RoleAccess::canManageCredentials(auth()->user(), $record) && $record->is_active)
+                    ->authorize(fn (User $record): bool => RoleAccess::canManageCredentials(auth()->user(), $record))
+                    ->requiresConfirmation()
+                    ->modalHeading('Send Password Reset Email')
+                    ->modalDescription(fn (User $record): string => "Send a password reset link from noreply@winwinsolutions.lk to {$record->email}?")
+                    ->action(function (User $record): void {
+                        static::sendAdminPasswordReset($record);
+                    }),
                 Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->visible(fn (): bool => RoleAccess::isSuperAdmin(auth()->user()))
+                        ->action(function (Collection $records): void {
+                            $actor = auth()->user();
+                            $deleted = 0;
+
+                            foreach ($records as $record) {
+                                if ($record instanceof User && RoleAccess::canDeleteUser($actor, $record)) {
+                                    $record->delete();
+                                    $deleted++;
+                                }
+                            }
+
+                            Notification::make()
+                                ->title($deleted > 0 ? "Deleted {$deleted} user(s)" : 'No eligible users deleted')
+                                ->success()
+                                ->send();
+                        }),
                 ]),
             ]);
+    }
+
+    /**
+     * Super-Admin-only synchronous password reset dispatch from noreply@winwinsolutions.lk.
+     */
+    public static function sendAdminPasswordReset(User $target): void
+    {
+        $actor = auth()->user();
+
+        if (! RoleAccess::canManageCredentials($actor, $target)) {
+            abort(403, 'Only Super Admin can trigger a password reset for a lower-ranked account.');
+        }
+
+        if (! $target->is_active) {
+            Notification::make()
+                ->title('Cannot reset password for an inactive user')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $broker = Password::broker(Filament::getAuthPasswordBroker());
+        $token = $broker->createToken($target);
+        $panel = Filament::getPanel('admin');
+        $url = $panel
+            ? $panel->getResetPasswordUrl($token, $target)
+            : url('/admin/password-reset/reset?token=' . urlencode($token) . '&email=' . urlencode($target->email));
+
+        $target->notifyNow(new AdminResetPasswordNotification(
+            token: $token,
+            url: $url,
+            initiatedByAdmin: true,
+        ));
+
+        activity('auth')
+            ->causedBy($actor)
+            ->performedOn($target)
+            ->event('admin_password_reset_sent')
+            ->withProperties([
+                'target_email' => $target->email,
+                'from' => (string) config('mail.noreply.address', 'noreply@winwinsolutions.lk'),
+                'ip' => request()?->ip(),
+            ])
+            ->log("Super Admin sent password reset email to {$target->email}");
+
+        Notification::make()
+            ->title("Password reset link sent to {$target->email}")
+            ->success()
+            ->send();
     }
 
     public static function getRelations(): array

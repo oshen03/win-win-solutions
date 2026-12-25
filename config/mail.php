@@ -49,6 +49,18 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        'noreply_smtp' => [
+            'transport' => 'smtp',
+            'scheme' => env('MAIL_NOREPLY_SCHEME', env('MAIL_SCHEME')),
+            'url' => env('MAIL_NOREPLY_URL'),
+            'host' => env('MAIL_NOREPLY_HOST', env('MAIL_HOST', '127.0.0.1')),
+            'port' => env('MAIL_NOREPLY_PORT', env('MAIL_PORT', 465)),
+            'username' => env('MAIL_NOREPLY_USERNAME', env('MAIL_USERNAME')),
+            'password' => env('MAIL_NOREPLY_PASSWORD', env('MAIL_PASSWORD')),
+            'timeout' => null,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],
@@ -113,6 +125,18 @@ return [
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | System No-Reply Address (Password Resets & Security Alerts)
+    |--------------------------------------------------------------------------
+    */
+
+    'noreply' => [
+        'address' => env('MAIL_NOREPLY_ADDRESS', 'noreply@winwinsolutions.lk'),
+        'name' => env('MAIL_NOREPLY_NAME', env('MAIL_FROM_NAME', 'Win Win Solutions')),
+        'mailer' => env('MAIL_NOREPLY_MAILER'),
     ],
 
 ];
