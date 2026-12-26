@@ -1,4 +1,6 @@
+import Link from "next/link";
 import {
+  ArrowRight,
   Building2,
   HardHat,
   Laptop,
@@ -24,8 +26,9 @@ export function ServicePillars({ services }: ServicePillarsProps) {
       {services.map((service) => {
         const Icon = ICON_MAP[service.icon] || Building2;
         return (
-          <div
+          <Link
             key={service.id}
+            href={`/services/${service.slug}`}
             className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#27272A] p-7 text-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-brand-red/60 hover:bg-[#303036] hover:shadow-xl"
           >
             <span
@@ -39,7 +42,7 @@ export function ServicePillars({ services }: ServicePillarsProps) {
               <Icon className="h-5 w-5" />
             </div>
 
-            <h3 className="font-heading text-lg font-bold text-white">
+            <h3 className="font-heading text-lg font-bold text-white transition group-hover:text-[#FCA5A5]">
               {service.title}
             </h3>
 
@@ -55,7 +58,12 @@ export function ServicePillars({ services }: ServicePillarsProps) {
                 </li>
               ))}
             </ul>
-          </div>
+
+            <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-xs font-bold uppercase tracking-wider text-[#FCA5A5] transition group-hover:text-white">
+              <span>Explore Service</span>
+              <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
+            </span>
+          </Link>
         );
       })}
     </div>

@@ -10,6 +10,8 @@ import {
   PrivacyConsentCheckboxes,
   WhatsAppPrivacyNote,
 } from "@/components/legal/PrivacyConsentCheckboxes";
+import { GoogleRecaptcha } from "@/components/security/GoogleRecaptcha";
+import { BUSINESS_IDENTITY } from "@/lib/seo";
 
 export interface InquiryFormValues {
   customerName: string;
@@ -28,6 +30,8 @@ export interface InquiryFormPresenterProps {
   successMessage: string | null;
   isSubmitting: boolean;
   whatsappUrl: string;
+  recaptchaResetSignal?: number;
+  onRecaptchaChange?: (token: string | null) => void;
   onChange: <K extends keyof InquiryFormValues>(
     field: K,
     value: InquiryFormValues[K],
@@ -43,6 +47,8 @@ export function InquiryFormPresenter({
   successMessage,
   isSubmitting,
   whatsappUrl,
+  recaptchaResetSignal = 0,
+  onRecaptchaChange,
   onChange,
   onSubmit,
   onDismissSuccess,
@@ -107,7 +113,7 @@ export function InquiryFormPresenter({
             required
             value={values.customerName}
             onChange={(e) => onChange("customerName", e.target.value)}
-            placeholder="e.g., Kamal Perera"
+            placeholder="e.g., Ravindu Bandara"
             aria-invalid={Boolean(firstError("customerName"))}
             className={`input-light ${
               firstError("customerName") ? "border-brand-red" : ""
@@ -160,7 +166,7 @@ export function InquiryFormPresenter({
             type="email"
             value={values.customerEmail}
             onChange={(e) => onChange("customerEmail", e.target.value)}
-            placeholder="name@example.lk"
+            placeholder="name@mail.com"
             className="input-light"
           />
         </div>
@@ -218,6 +224,13 @@ export function InquiryFormPresenter({
           variant="light"
         />
 
+        <GoogleRecaptcha
+          onVerify={(token) => onRecaptchaChange?.(token)}
+          resetSignal={recaptchaResetSignal}
+          error={firstError("recaptchaToken")}
+          theme="light"
+        />
+
         <button
           type="submit"
           disabled={isSubmitting}
@@ -231,28 +244,48 @@ export function InquiryFormPresenter({
           ) : (
             <>
               <CalendarCheck2 className="h-4 w-4" />
-              <span>Request Site Visit</span>
+              <span>Submit Inquiry</span>
             </>
           )}
         </button>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="space-y-2">
           <a
-            href={whatsappUrl || "https://wa.me/94742586690"}
+            href={whatsappUrl || BUSINESS_IDENTITY.primaryPhone.whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-pill-dark w-full py-2.5 text-xs"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#15803D] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#166534]"
           >
-            <MessageCircle className="h-4 w-4" />
-            <span>WhatsApp: 074 258 6690</span>
+            <MessageCircle className="h-4 w-4 shrink-0" />
+            <span>
+              WhatsApp &amp; Hotline: {BUSINESS_IDENTITY.primaryPhone.display}
+            </span>
           </a>
           <a
-            href="tel:+94701504210"
-            className="btn-pill-light w-full py-2.5 text-xs"
+            href={BUSINESS_IDENTITY.primaryPhone.telHref}
+            className="btn-pill-dark w-full py-2.5 text-xs"
           >
-            <Phone className="h-4 w-4 text-brand-red" />
-            <span>Call: 070 150 4210</span>
+            <Phone className="h-4 w-4 shrink-0" />
+            <span>Call Primary: {BUSINESS_IDENTITY.primaryPhone.display}</span>
           </a>
+          <div className="grid grid-cols-2 gap-2">
+            {BUSINESS_IDENTITY.secondaryPhones.map((phone) => (
+              <a
+                key={phone.e164}
+                href={phone.telHref}
+                className="btn-pill-light px-3 py-2 text-[11px]"
+                title="Call only — not on WhatsApp"
+              >
+                <Phone className="h-3.5 w-3.5 shrink-0 text-brand-red" />
+                <span>{phone.localDisplay}</span>
+              </a>
+            ))}
+          </div>
+          <p className="text-center text-[10px] text-[#525252]">
+            Secondary lines ({BUSINESS_IDENTITY.secondaryPhones[0].display} &amp;{" "}
+            {BUSINESS_IDENTITY.secondaryPhones[1].display}) are call-only (not
+            WhatsApp).
+          </p>
         </div>
         <WhatsAppPrivacyNote variant="light" />
       </form>

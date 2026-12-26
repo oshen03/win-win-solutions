@@ -11,6 +11,10 @@ import {
   PrivacyConsentCheckboxes,
   WhatsAppPrivacyNote,
 } from "@/components/legal/PrivacyConsentCheckboxes";
+import {
+  GoogleRecaptcha,
+  isRecaptchaConfigured,
+} from "@/components/security/GoogleRecaptcha";
 import { PRIVACY_POLICY_VERSION } from "@/lib/privacy";
 import type { DeedTypeOption, DistrictOption } from "@/types/api";
 
@@ -40,6 +44,8 @@ export function SellerSubmissionForm({
   const [notes, setNotes] = useState("");
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const [recaptchaResetSignal, setRecaptchaResetSignal] = useState(0);
 
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -68,6 +74,14 @@ export function SellerSubmissionForm({
       return;
     }
 
+    if (isRecaptchaConfigured && !recaptchaToken) {
+      setFieldErrors({
+        recaptchaToken: ["Please complete the reCAPTCHA verification."],
+      });
+      setErrorMsg("Please complete the reCAPTCHA verification to continue.");
+      return;
+    }
+
     setSubmitting(true);
     setFieldErrors({});
 
@@ -89,6 +103,7 @@ export function SellerSubmissionForm({
         privacyAcknowledged,
         marketingConsent,
         privacyPolicyVersion: PRIVACY_POLICY_VERSION,
+        recaptchaToken: recaptchaToken ?? undefined,
       });
 
       setSuccessMsg(
@@ -103,7 +118,12 @@ export function SellerSubmissionForm({
       setNotes("");
       setPrivacyAcknowledged(false);
       setMarketingConsent(false);
+      setRecaptchaToken(null);
+      setRecaptchaResetSignal((n) => n + 1);
     } catch (err) {
+      if (isRecaptchaConfigured) {
+        setRecaptchaResetSignal((n) => n + 1);
+      }
       if (err instanceof ApiValidationError) {
         setFieldErrors(err.errors);
         setErrorMsg("Please correct the highlighted fields below.");
@@ -392,6 +412,22 @@ export function SellerSubmissionForm({
         variant="light"
       />
 
+      <GoogleRecaptcha
+        onVerify={(token) => {
+          setRecaptchaToken(token);
+          if (token && fieldErrors.recaptchaToken) {
+            setFieldErrors((prev) => {
+              const next = { ...prev };
+              delete next.recaptchaToken;
+              return next;
+            });
+          }
+        }}
+        resetSignal={recaptchaResetSignal}
+        error={fieldErrors.recaptchaToken?.[0] ?? null}
+        theme="light"
+      />
+
       <button
         type="submit"
         disabled={submitting}
@@ -405,7 +441,7 @@ export function SellerSubmissionForm({
         ) : (
           <>
             <Send className="h-4 w-4" />
-            <span>Submit for Verification</span>
+            <span>Submit Property</span>
           </>
         )}
       </button>

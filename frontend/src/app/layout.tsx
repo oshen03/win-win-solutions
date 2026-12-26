@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Montserrat, Plus_Jakarta_Sans } from "next/font/google";
+import { FloatingWhatsAppCta } from "@/components/layout/FloatingWhatsAppCta";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { SITE_URL } from "@/lib/api";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildGlobalGraphSchema } from "@/lib/schema";
+import { BUSINESS_IDENTITY, HOME_DEFAULT_SEO } from "@/lib/seo";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -28,54 +31,56 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL(BUSINESS_IDENTITY.siteUrl),
   title: {
-    default:
-      "Win Win Solutions | Real Estate, Land Sales & Construction in Sri Lanka",
-    template: "%s | Win Win Solutions",
+    default: HOME_DEFAULT_SEO.title,
+    template: `%s | ${BUSINESS_IDENTITY.brandName}`,
   },
-  description:
-    "Win Win Solutions offers premium land sales, property brokering, real estate, house construction, architecture, and engineering services in Kegalle, Kandy, and Sri Lanka.",
+  description: HOME_DEFAULT_SEO.description,
   keywords: [
     "Win Win Solutions",
-    "land sale Kegalle",
+    "land for sale in Kegalle",
     "real estate Sri Lanka",
     "property brokering Sabaragamuwa",
-    "house construction Sri Lanka",
-    "land development projects",
+    "house construction Kegalle",
+    "BOQ estimation Sri Lanka",
+    "solar panel installation Sri Lanka",
   ],
-  authors: [{ name: "Win Win Solutions Com (Pvt) Ltd" }],
+  authors: [{ name: BUSINESS_IDENTITY.legalName }],
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/img/win%20win%20solutions.png", type: "image/png" },
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/android-chrome-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/android-chrome-512x512.png", sizes: "512x512", type: "image/png" },
     ],
     shortcut: "/favicon.ico",
-    apple: "/img/win%20win%20solutions.png",
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
   openGraph: {
     type: "website",
     locale: "en_LK",
-    siteName: "Win Win Solutions",
-    title:
-      "Win Win Solutions | Real Estate, Land Sales & Construction in Sri Lanka",
-    description:
-      "Discover prime real estate, clear-deed bare lands for sale, and expert construction services across Sri Lanka.",
+    siteName: BUSINESS_IDENTITY.brandName,
+    title: HOME_DEFAULT_SEO.title,
+    description: HOME_DEFAULT_SEO.description,
+    url: `${BUSINESS_IDENTITY.siteUrl}/`,
     images: [
       {
-        url: "/img/win%20win%20solutions-white-bg.jpg",
+        url: BUSINESS_IDENTITY.defaultOgImage,
         width: 1200,
         height: 630,
-        alt: "Win Win Solutions",
+        alt: BUSINESS_IDENTITY.legalName,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Win Win Solutions | Land Sales & Construction in Sri Lanka",
-    description:
-      "Trusted property brokering, land development projects, and turnkey construction across Sri Lanka.",
-    images: ["/img/win%20win%20solutions-white-bg.jpg"],
+    title: HOME_DEFAULT_SEO.title,
+    description: HOME_DEFAULT_SEO.description,
+    images: [BUSINESS_IDENTITY.defaultOgImage],
   },
   robots: {
     index: true,
@@ -95,15 +100,19 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const globalSchema = buildGlobalGraphSchema();
+
   return (
     <html
       lang="en"
       className={`${montserrat.variable} ${plusJakartaSans.variable} ${instrumentSerif.variable}`}
     >
       <body className="min-h-screen bg-white text-[#0B0B0B] antialiased selection:bg-brand-red/15 selection:text-brand-red">
+        <JsonLd data={globalSchema} />
         <SiteHeader />
         <main className="min-h-[75vh] pt-20">{children}</main>
         <SiteFooter />
+        <FloatingWhatsAppCta />
       </body>
     </html>
   );

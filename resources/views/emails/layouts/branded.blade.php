@@ -2,8 +2,7 @@
     $appUrl = rtrim((string) config('app.url', 'https://api.winwinsolutions.lk'), '/');
     $logoUrl = $logoUrl ?? ($appUrl . '/images/brand/winwin-logo-pdf.png');
     $siteUrl = rtrim((string) config('app.frontend_url', env('FRONTEND_URL', 'https://winwinsolutions.lk')), '/');
-    $badgeText = $badgeText ?? 'WIN WIN ERP';
-    $preheader = $preheader ?? 'Official communication from Win Win Solutions Com (Pvt) Ltd.';
+    $preheader = $preheader ?? 'Message from Win Win Solutions';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -13,98 +12,61 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>{{ $title ?? 'Win Win Solutions' }}</title>
 </head>
-<body style="margin:0; padding:0; background-color:#f1f5f9; font-family:'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#1e293b; -webkit-font-smoothing:antialiased;">
-    {{-- Hidden preheader preview text --}}
-    <div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#f1f5f9;">
+<body style="margin:0; padding:0; background-color:#f5f5f4; font-family:'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#18181b; -webkit-font-smoothing:antialiased;">
+    <div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#f5f5f4;">
         {{ $preheader }}
     </div>
 
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f5f9; width:100%; border-collapse:collapse;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f5f5f4; width:100%; border-collapse:collapse;">
         <tr>
-            <td align="center" style="padding:28px 16px;">
-                <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:600px; background-color:#ffffff; border-radius:14px; overflow:hidden; border:1px solid #e2e8f0; box-shadow:0 4px 18px rgba(15, 23, 42, 0.08);">
-                    {{-- Crimson Top Accent Stripe --}}
+            <td align="center" style="padding:32px 16px;">
+                <table role="presentation" width="560" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:560px; background-color:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e7e5e4;">
+                    {{-- Subtle Brand Accent Line --}}
                     <tr>
-                        <td style="height:5px; background-color:#E53935; font-size:0; line-height:0;">&nbsp;</td>
+                        <td style="height:3px; background-color:#CB2C2D; font-size:0; line-height:0;">&nbsp;</td>
                     </tr>
 
-                    {{-- Dark Executive Branded Header with Company Logo --}}
+                    {{-- Minimalist Header: Logo + "Win Win Solutions" --}}
                     <tr>
-                        <td style="background-color:#111318; padding:24px 32px;">
-                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%; border-collapse:collapse;">
-                                <tr>
-                                    <td valign="middle" style="width:76px; padding-right:16px;">
-                                        <div style="background-color:#ffffff; padding:8px 10px; border-radius:10px; display:inline-block; line-height:0;">
-                                            <img src="{{ $logoUrl }}" alt="Win Win Solutions" height="44" style="height:44px; width:auto; display:block; border:0;">
-                                        </div>
-                                    </td>
-                                    <td valign="middle" style="text-align:left;">
-                                        <div style="font-size:16px; font-weight:800; letter-spacing:0.6px; color:#ffffff; text-transform:uppercase; line-height:1.25;">
-                                            WIN WIN SOLUTIONS
-                                        </div>
-                                        <div style="font-size:11px; font-weight:600; letter-spacing:0.8px; color:#f87171; text-transform:uppercase; margin-top:3px;">
-                                            COM (PVT) LTD &bull; ERP &amp; BROKERING PORTAL
-                                        </div>
-                                        <div style="font-size:11px; color:#94a3b8; margin-top:2px;">
-                                            Real Estate, Land Development &amp; Construction Engineering
-                                        </div>
-                                    </td>
-                                </tr>
-                            </table>
+                        <td align="center" style="padding:28px 32px 20px 32px; border-bottom:1px solid #f0efef;">
+                            <img src="{{ $logoUrl }}" alt="Win Win Solutions" height="42" style="height:42px; width:auto; display:block; margin:0 auto 10px auto; border:0;">
+                            <div style="font-size:18px; font-weight:700; letter-spacing:0.2px; color:#0b0b0b; line-height:1.2;">
+                                Win Win Solutions
+                            </div>
                         </td>
                     </tr>
 
-                    {{-- Optional Category Pill Row --}}
-                    @if(! empty($badgeText))
-                        <tr>
-                            <td style="padding:24px 32px 0 32px;">
-                                <span style="display:inline-block; background-color:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:11px; font-weight:700; letter-spacing:0.9px; text-transform:uppercase; padding:5px 12px; border-radius:999px;">
-                                    {{ $badgeText }}
-                                </span>
-                            </td>
-                        </tr>
-                    @endif
-
-                    {{-- Main Content --}}
+                    {{-- Email Body --}}
                     <tr>
-                        <td style="padding:18px 32px 28px 32px; font-size:15px; line-height:1.65; color:#334155;">
+                        <td style="padding:28px 32px; font-size:15px; line-height:1.65; color:#27272a;">
                             @yield('content')
                         </td>
                     </tr>
 
-                    {{-- Divider --}}
+                    {{-- Minimalist Footer: Jubilee Building Address & Phone Numbers --}}
                     <tr>
-                        <td style="padding:0 32px;">
-                            <div style="height:1px; background-color:#e2e8f0; font-size:0; line-height:0;">&nbsp;</div>
-                        </td>
-                    </tr>
-
-                    {{-- Branded Company Footer --}}
-                    <tr>
-                        <td style="background-color:#f8fafc; padding:22px 32px; text-align:left; font-size:12px; line-height:1.6; color:#64748b;">
-                            <div style="font-weight:700; color:#0f172a; font-size:12.5px; margin-bottom:4px;">
-                                WIN WIN SOLUTIONS COM (PVT) LTD <span style="font-weight:500; color:#64748b;">&bull; Reg. No: PV 00357665</span>
+                        <td align="center" style="background-color:#fafaf9; border-top:1px solid #f0efef; padding:22px 28px; font-size:12px; line-height:1.65; color:#525252;">
+                            <div style="font-weight:600; color:#0b0b0b; margin-bottom:4px;">
+                                Win Win Solutions
                             </div>
                             <div>
-                                <strong>Reg. Office:</strong> No. 16, Perakumba Mawatha, Kegalle, 71000, Sri Lanka<br>
-                                <strong>Branch Office:</strong> No. 08, Jubilee Shopping Mall, Kandy Road, Kegalle, 71000, Sri Lanka
+                                No. 08, Jubilee Shopping Mall, Kandy Road, Kegalle 71000, Sri Lanka
                             </div>
                             <div style="margin-top:6px;">
-                                <strong>Hotline:</strong> 070 150 4210 &bull;
-                                <strong>WhatsApp:</strong> +94 74 258 6690 &bull;
-                                <strong>Web:</strong>
-                                <a href="{{ $siteUrl }}" style="color:#b91c1c; text-decoration:none; font-weight:600;">winwinsolutions.lk</a>
+                                <a href="tel:+94742586690" style="color:#27272a; text-decoration:none; font-weight:600;">+94 74 258 6690</a> (WhatsApp)
+                                &nbsp;&middot;&nbsp;
+                                <a href="tel:+94762510250" style="color:#27272a; text-decoration:none;">+94 76 251 0250</a>
+                                &nbsp;&middot;&nbsp;
+                                <a href="tel:+94701504210" style="color:#27272a; text-decoration:none;">+94 70 150 4210</a>
                             </div>
-                            <div style="margin-top:10px; font-size:11px; color:#94a3b8;">
-                                This is an automated system email from Win Win Solutions ERP. Please do not reply directly to this message.
+                            <div style="margin-top:4px;">
+                                <a href="mailto:winwinsolutions.services@gmail.com" style="color:#CB2C2D; text-decoration:none;">winwinsolutions.services@gmail.com</a>
+                                &nbsp;&middot;&nbsp;
+                                <a href="{{ $siteUrl }}" style="color:#525252; text-decoration:none;">winwinsolutions.lk</a>
                             </div>
                         </td>
                     </tr>
                 </table>
-
-                <div style="margin-top:14px; font-size:11px; color:#94a3b8; text-align:center;">
-                    &copy; {{ date('Y') }} Win Win Solutions Com (Pvt) Ltd. All rights reserved.
-                </div>
             </td>
         </tr>
     </table>

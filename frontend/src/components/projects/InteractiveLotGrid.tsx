@@ -4,6 +4,10 @@ import { useState, type FormEvent } from "react";
 import { CheckCircle2, Loader2, Send, X } from "lucide-react";
 import { ApiValidationError, submitInquiry } from "@/lib/api";
 import { PrivacyConsentCheckboxes } from "@/components/legal/PrivacyConsentCheckboxes";
+import {
+  GoogleRecaptcha,
+  isRecaptchaConfigured,
+} from "@/components/security/GoogleRecaptcha";
 import { PRIVACY_POLICY_VERSION } from "@/lib/privacy";
 import { formatLkr } from "@/lib/format";
 import type { ProjectLot, PublicConfig } from "@/types/api";
@@ -29,6 +33,9 @@ export function InteractiveLotGrid({
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [privacyError, setPrivacyError] = useState<string | null>(null);
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const [recaptchaResetSignal, setRecaptchaResetSignal] = useState(0);
+  const [recaptchaError, setRecaptchaError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -44,6 +51,9 @@ export function InteractiveLotGrid({
     setPrivacyAcknowledged(false);
     setMarketingConsent(false);
     setPrivacyError(null);
+    setRecaptchaToken(null);
+    setRecaptchaError(null);
+    setRecaptchaResetSignal((n) => n + 1);
     setNotes(
       `Interested in reserving ${lot.lotNumber} (${lot.extentPerches.toFixed(2)} Pcs) at ${projectName}.`,
     );
@@ -66,9 +76,14 @@ export function InteractiveLotGrid({
       setPrivacyError("Please acknowledge the Privacy Policy before submitting.");
       return;
     }
+    if (isRecaptchaConfigured && !recaptchaToken) {
+      setRecaptchaError("Please complete the reCAPTCHA verification.");
+      return;
+    }
     setSubmitting(true);
     setErrorMsg(null);
     setPrivacyError(null);
+    setRecaptchaError(null);
 
     try {
       const res = await submitInquiry({
@@ -81,6 +96,7 @@ export function InteractiveLotGrid({
         privacyAcknowledged,
         marketingConsent,
         privacyPolicyVersion: PRIVACY_POLICY_VERSION,
+        recaptchaToken: recaptchaToken ?? undefined,
       });
       setSuccessMsg(res.message);
       setCustomerName("");
@@ -88,9 +104,15 @@ export function InteractiveLotGrid({
       setCustomerEmail("");
       setPrivacyAcknowledged(false);
       setMarketingConsent(false);
+      setRecaptchaToken(null);
+      setRecaptchaResetSignal((n) => n + 1);
     } catch (err) {
+      if (isRecaptchaConfigured) {
+        setRecaptchaResetSignal((n) => n + 1);
+      }
       if (err instanceof ApiValidationError) {
         setPrivacyError(err.errors.privacy_acknowledged?.[0] ?? null);
+        setRecaptchaError(err.errors.recaptchaToken?.[0] ?? null);
         setErrorMsg("Please verify your details and Privacy Policy acknowledgment.");
       } else if (err instanceof Error) {
         setErrorMsg(err.message);
@@ -270,6 +292,16 @@ export function InteractiveLotGrid({
               onMarketingChange={setMarketingConsent}
               privacyError={privacyError}
               variant="light"
+            />
+
+            <GoogleRecaptcha
+              onVerify={(token) => {
+                setRecaptchaToken(token);
+                if (token && recaptchaError) setRecaptchaError(null);
+              }}
+              resetSignal={recaptchaResetSignal}
+              error={recaptchaError}
+              theme="light"
             />
 
             <button

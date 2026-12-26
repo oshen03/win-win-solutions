@@ -305,11 +305,12 @@ export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   company: {
     legalName: "Win Win Solutions Com (Pvt) Ltd",
     regNo: "PV 00357665",
-    address: "NO 08, Jubilee Shopping Mall, Kandy Road, Kegalle 71000, Sri Lanka",
-    hotline: "+94 70 150 4210",
-    whatsapp: "+94 74 258 6690",
+    address: "No. 08, Jubilee Shopping Mall, Kandy Road, Kegalle 71000, Sri Lanka",
+    hotline: "+94 74 258 6690",
+    whatsapp: "94742586690",
     email: "winwinsolutions.services@gmail.com",
-    officeHours: "Mon–Sat 8:30 AM – 5:30 PM",
+    officeHours:
+      "Mon – Fri: 9:00 AM – 4:30 PM | Sat: 9:00 AM – 12:00 PM | Sun: Closed",
   },
   calculators: {
     vatRatePct: 18.0,

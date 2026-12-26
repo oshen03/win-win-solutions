@@ -297,6 +297,8 @@ export interface CompanyProfile {
   legalName: string;
   registrationNumber: string;
   tagline: string;
+  heroHeadline?: string;
+  officeHours?: string;
   logoUrl: string;
   logoWhiteBgUrl: string;
   officeEntranceImageUrl: string;
@@ -373,6 +375,7 @@ export interface InquiryPayload {
   privacyAcknowledged: boolean;
   marketingConsent?: boolean;
   privacyPolicyVersion?: string;
+  recaptchaToken?: string;
 }
 
 export interface InquiryRecord {
@@ -447,6 +450,7 @@ export interface SellerSubmissionPayload {
   privacyAcknowledged: boolean;
   marketingConsent?: boolean;
   privacyPolicyVersion?: string;
+  recaptchaToken?: string;
 }
 
 export interface SellerSubmissionResponse {
@@ -478,6 +482,7 @@ export interface ServiceQuotePayload {
   privacyAcknowledged: boolean;
   marketingConsent?: boolean;
   privacyPolicyVersion?: string;
+  recaptchaToken?: string;
 }
 
 export interface CustomerPortalProfile {

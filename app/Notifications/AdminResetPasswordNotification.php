@@ -35,7 +35,7 @@ class AdminResetPasswordNotification extends Notification
 
         $message = (new MailMessage)
             ->from($fromAddress, $fromName)
-            ->subject('Reset Your Win Win Solutions ERP Password')
+            ->subject('Reset Your Win Win Solutions Password')
             ->view(
                 ['emails.auth.password-reset', 'emails.auth.password-reset-text'],
                 [

@@ -139,4 +139,6 @@ return [
         'mailer' => env('MAIL_NOREPLY_MAILER'),
     ],
 
+    'inquiry_to' => env('MAIL_INQUIRY_TO', 'winwinsolutions.services@gmail.com'),
+
 ];

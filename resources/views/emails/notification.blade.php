@@ -1,19 +1,20 @@
 @extends('emails.layouts.branded', [
-    'title' => $subjectLine ?? 'Win Win Solutions Notification',
-    'badgeText' => $badgeText ?? 'SYSTEM NOTIFICATION',
+    'title' => $subjectLine ?? 'Win Win Solutions',
     'preheader' => \Illuminate\Support\Str::limit(strip_tags((string) ($bodyText ?? '')), 110),
 ])
 
 @section('content')
-    <h1 style="margin:0 0 12px 0; font-size:20px; font-weight:800; color:#0f172a; line-height:1.3;">
-        {{ $subjectLine ?? 'Win Win Solutions Notification' }}
-    </h1>
+    @if(! empty($subjectLine))
+        <h1 style="margin:0 0 14px 0; font-size:18px; font-weight:700; color:#0b0b0b; line-height:1.35;">
+            {{ $subjectLine }}
+        </h1>
+    @endif
 
     @if(! empty($recipientName))
-        <p style="margin:0 0 14px 0;">
+        <p style="margin:0 0 12px 0;">
             Hello {{ $recipientName }},
         </p>
     @endif
 
-    <div style="margin:0 0 16px 0; white-space:pre-line; color:#334155;">{{ $bodyText }}</div>
+    <div style="margin:0; white-space:pre-line; color:#27272a;">{{ $bodyText }}</div>
 @endsection

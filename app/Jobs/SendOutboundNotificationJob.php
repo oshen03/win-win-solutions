@@ -112,14 +112,21 @@ class SendOutboundNotificationJob implements ShouldQueue
 
         try {
             $subject = $log->subject ?: 'Win Win Solutions Notification';
+            $fromAddress = (string) config('mail.noreply.address', 'noreply@winwinsolutions.lk');
+            $fromName = (string) config('mail.noreply.name', 'Win Win Solutions');
+            $noreplyMailer = config('mail.noreply.mailer');
 
-            Mail::send('emails.notification', [
+            $sender = (is_string($noreplyMailer) && $noreplyMailer !== '')
+                ? Mail::mailer($noreplyMailer)
+                : Mail::getFacadeRoot();
+
+            $sender->send('emails.notification', [
                 'subjectLine' => $subject,
                 'recipientName' => $log->recipient_name,
                 'bodyText' => $log->message_body,
-                'badgeText' => strtoupper(str_replace('_', ' ', (string) ($log->event_type ?: 'Notification'))),
-            ], function ($message) use ($log, $subject): void {
-                $message->to($log->recipient_contact)
+            ], function ($message) use ($log, $subject, $fromAddress, $fromName): void {
+                $message->from($fromAddress, $fromName)
+                    ->to($log->recipient_contact)
                     ->subject($subject);
             });
 

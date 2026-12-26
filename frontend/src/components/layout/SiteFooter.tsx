@@ -102,7 +102,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
-                  href="/services/residential-construction"
+                  href="/services/house-construction-architecture"
                   className="transition hover:text-white"
                 >
                   Construction &amp; Architecture
@@ -110,7 +110,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
-                  href="/services/solar-engineering"
+                  href="/services/engineering-energy"
                   className="transition hover:text-white"
                 >
                   Solar &amp; Engineering
@@ -169,7 +169,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        {/* Oversized Editorial Bottom Wordmark (Reference Style) */}
+        {/* Oversized Editorial Bottom Wordmark */}
         <div className="relative mt-14 px-2 py-4 sm:mt-20 sm:px-6 sm:py-6">
           <div aria-hidden="true" className="select-none text-center">
             <p className="font-heading text-[clamp(3.2rem,14.5vw,11.5rem)] font-black leading-[0.86] tracking-[-0.04em] text-white">
@@ -177,7 +177,7 @@ export function SiteFooter() {
             </p>
             <div className="mt-3 flex items-center justify-center gap-3 sm:mt-5 sm:gap-5">
               <span className="h-[2px] w-8 rounded-full bg-white sm:h-[3px] sm:w-20 lg:w-28" />
-              <span className="font-heading text-[clamp(0.85rem,3.4vw,2.6rem)] font-bold leading-none tracking-[0.36em] text-brand-red pl-[0.36em]">
+              <span className="pl-[0.36em] font-heading text-[clamp(0.85rem,3.4vw,2.6rem)] font-bold leading-none tracking-[0.36em] text-brand-red">
                 SOLUTIONS
               </span>
               <span className="h-[2px] w-8 rounded-full bg-white sm:h-[3px] sm:w-20 lg:w-28" />
@@ -186,7 +186,7 @@ export function SiteFooter() {
         </div>
 
         {/* Legal & Social Bar */}
-        <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t border-white/10 py-6 text-xs text-neutral-500 sm:flex-row">
+        <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t border-white/10 py-6 pb-20 text-xs text-neutral-500 sm:flex-row sm:pb-6">
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-start">
             <p>
               &copy; {year} Win Win Solutions Com (Pvt) Ltd. All rights

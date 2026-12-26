@@ -18,9 +18,9 @@ export const DEFAULT_PROPERTY_FACETS: PropertyFacets = {
 
 export const FALLBACK_HOME_META: PageMeta = {
   page: "home",
-  title: "Win Win Solutions | Real Estate, Land Sales & Construction in Sri Lanka",
+  title: "Land for Sale in Kegalle & Sri Lanka | Win Win Solutions",
   description:
-    "Win Win Solutions offers premium land sales, property brokering, real estate, house construction, architecture, and engineering services in Kegalle, Sri Lanka.",
+    "Buy clear-deed lands, houses & brokerage properties in Kegalle and Sri Lanka with Win Win Solutions (PV 00357665). House construction, BOQ & solar experts.",
   keywords: [
     "land sale Kegalle",
     "real estate Sabaragamuwa",
@@ -269,8 +269,8 @@ export const FALLBACK_HOME_DATA: HomePortalData = {
       "Colombo Office",
     ],
     contact: {
-      phone: "070 150 4210",
-      phoneRaw: "+94701504210",
+      phone: "+94 74 258 6690",
+      phoneRaw: "+94742586690",
       landline: "",
       whatsappUrl: "https://wa.me/94742586690",
       email: "winwinsolutions.services@gmail.com",

@@ -8,6 +8,10 @@ import {
   submitServiceQuote,
 } from "@/lib/api";
 import { PrivacyConsentCheckboxes } from "@/components/legal/PrivacyConsentCheckboxes";
+import {
+  GoogleRecaptcha,
+  isRecaptchaConfigured,
+} from "@/components/security/GoogleRecaptcha";
 import { PRIVACY_POLICY_VERSION } from "@/lib/privacy";
 import type { ServiceVerticalKey } from "@/types/api";
 
@@ -32,6 +36,8 @@ export function ServiceQuoteForm({
   const [notes, setNotes] = useState("");
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const [recaptchaResetSignal, setRecaptchaResetSignal] = useState(0);
 
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -53,6 +59,14 @@ export function ServiceQuoteForm({
       return;
     }
 
+    if (isRecaptchaConfigured && !recaptchaToken) {
+      setFieldErrors({
+        recaptchaToken: ["Please complete the reCAPTCHA verification."],
+      });
+      setErrorMsg("Please complete the reCAPTCHA verification to continue.");
+      return;
+    }
+
     setSubmitting(true);
     setFieldErrors({});
 
@@ -70,6 +84,7 @@ export function ServiceQuoteForm({
         privacyAcknowledged,
         marketingConsent,
         privacyPolicyVersion: PRIVACY_POLICY_VERSION,
+        recaptchaToken: recaptchaToken ?? undefined,
       });
 
       setSuccessMsg(res.message);
@@ -82,7 +97,12 @@ export function ServiceQuoteForm({
       setNotes("");
       setPrivacyAcknowledged(false);
       setMarketingConsent(false);
+      setRecaptchaToken(null);
+      setRecaptchaResetSignal((n) => n + 1);
     } catch (err) {
+      if (isRecaptchaConfigured) {
+        setRecaptchaResetSignal((n) => n + 1);
+      }
       if (err instanceof ApiValidationError) {
         setFieldErrors(err.errors);
         setErrorMsg("Please review the highlighted fields.");
@@ -262,6 +282,22 @@ export function ServiceQuoteForm({
         variant="light"
       />
 
+      <GoogleRecaptcha
+        onVerify={(token) => {
+          setRecaptchaToken(token);
+          if (token && fieldErrors.recaptchaToken) {
+            setFieldErrors((prev) => {
+              const next = { ...prev };
+              delete next.recaptchaToken;
+              return next;
+            });
+          }
+        }}
+        resetSignal={recaptchaResetSignal}
+        error={fieldErrors.recaptchaToken?.[0] ?? null}
+        theme="light"
+      />
+
       <button
         type="submit"
         disabled={submitting}
@@ -275,7 +311,7 @@ export function ServiceQuoteForm({
         ) : (
           <>
             <Send className="h-4 w-4" />
-            <span>Request Quote</span>
+            <span>Submit Quote Request</span>
           </>
         )}
       </button>

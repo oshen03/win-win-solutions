@@ -1,21 +1,20 @@
-WIN WIN SOLUTIONS COM (PVT) LTD — ERP & BROKERING PORTAL
-========================================================
+Win Win Solutions
 
 Hello{{ ! empty($recipientName) ? ' ' . $recipientName : '' }},
 
 @if($initiatedByAdmin)
-A Super Administrator has initiated a password reset for your Win Win Solutions ERP account ({{ $recipientEmail }}).
+A password reset was initiated for your Win Win Solutions account ({{ $recipientEmail }}).
 @else
-We received a request to reset the password for your Win Win Solutions ERP account ({{ $recipientEmail }}).
+We received a request to reset the password for your Win Win Solutions account ({{ $recipientEmail }}).
 @endif
 
 Reset your password using the link below:
 {{ $resetUrl }}
 
-This password reset link will expire in {{ $expireMinutes }} minutes.
-If you did not request a password reset, no further action is required and your password remains unchanged.
+This link expires in {{ $expireMinutes }} minutes. If you did not request this, you can safely ignore this email.
 
 --
-Win Win Solutions Com (Pvt) Ltd (Reg. No: PV 00357665)
-No. 16, Perakumba Mawatha, Kegalle, 71000, Sri Lanka
-Hotline: 070 150 4210 | Web: https://winwinsolutions.lk
+Win Win Solutions
+No. 08, Jubilee Shopping Mall, Kandy Road, Kegalle 71000, Sri Lanka
++94 74 258 6690 (WhatsApp) | +94 76 251 0250 | +94 70 150 4210
+winwinsolutions.services@gmail.com | https://winwinsolutions.lk

@@ -8,19 +8,22 @@ import {
   submitInquiry,
 } from "@/lib/api";
 import { PRIVACY_POLICY_VERSION } from "@/lib/privacy";
+import { isRecaptchaConfigured } from "@/components/security/GoogleRecaptcha";
 import {
   InquiryFormPresenter,
   type InquiryFormValues,
 } from "./InquiryFormPresenter";
 
 interface InquiryFormContainerProps {
-  propertyId: number;
+  propertyId?: number | null;
+  listingTitle?: string;
   defaultBudget?: number | null;
   whatsappUrl: string;
 }
 
 export function InquiryFormContainer({
-  propertyId,
+  propertyId = null,
+  listingTitle,
   defaultBudget,
   whatsappUrl,
 }: InquiryFormContainerProps) {
@@ -29,7 +32,7 @@ export function InquiryFormContainer({
     customerPhone: "",
     customerEmail: "",
     budget: defaultBudget ? String(Math.round(defaultBudget)) : "",
-    notes: "",
+    notes: listingTitle ? `Inquiry regarding: ${listingTitle}` : "",
     privacyAcknowledged: false,
     marketingConsent: false,
   });
@@ -38,6 +41,8 @@ export function InquiryFormContainer({
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const [recaptchaResetSignal, setRecaptchaResetSignal] = useState(0);
 
   const handleChange = <K extends keyof InquiryFormValues>(
     field: K,
@@ -82,6 +87,11 @@ export function InquiryFormContainer({
         "Please acknowledge the Privacy Policy before submitting.",
       ];
     }
+    if (isRecaptchaConfigured && !recaptchaToken) {
+      errors.recaptchaToken = [
+        "Please complete the reCAPTCHA verification.",
+      ];
+    }
     return errors;
   };
 
@@ -104,13 +114,14 @@ export function InquiryFormContainer({
         customerName: values.customerName.trim(),
         customerPhone: values.customerPhone.trim(),
         customerEmail: values.customerEmail.trim() || undefined,
-        propertyId,
+        ...(propertyId ? { propertyId } : {}),
         budget: values.budget.trim() ? Number(values.budget) : undefined,
         notes: values.notes.trim() || undefined,
         formSource: "property_inquiry",
         privacyAcknowledged: values.privacyAcknowledged,
         marketingConsent: values.marketingConsent,
         privacyPolicyVersion: PRIVACY_POLICY_VERSION,
+        recaptchaToken: recaptchaToken ?? undefined,
       });
 
       setSuccessMessage(response.message);
@@ -123,7 +134,12 @@ export function InquiryFormContainer({
         privacyAcknowledged: false,
         marketingConsent: false,
       });
+      setRecaptchaToken(null);
+      setRecaptchaResetSignal((n) => n + 1);
     } catch (error) {
+      if (isRecaptchaConfigured) {
+        setRecaptchaResetSignal((n) => n + 1);
+      }
       if (error instanceof ApiValidationError) {
         setFieldErrors(error.errors);
         setGeneralError(error.message);
@@ -149,6 +165,17 @@ export function InquiryFormContainer({
       successMessage={successMessage}
       isSubmitting={isSubmitting}
       whatsappUrl={whatsappUrl}
+      recaptchaResetSignal={recaptchaResetSignal}
+      onRecaptchaChange={(token) => {
+        setRecaptchaToken(token);
+        if (token && fieldErrors.recaptchaToken) {
+          setFieldErrors((prev) => {
+            const next = { ...prev };
+            delete next.recaptchaToken;
+            return next;
+          });
+        }
+      }}
       onChange={handleChange}
       onSubmit={handleSubmit}
       onDismissSuccess={() => setSuccessMessage(null)}

@@ -17,6 +17,7 @@ class StoreSellerSubmissionRequest extends FormRequest
             'privacy_acknowledged' => $this->input('privacy_acknowledged', $this->input('privacyAcknowledged')),
             'marketing_consent' => $this->input('marketing_consent', $this->input('marketingConsent', false)),
             'privacy_policy_version' => $this->input('privacy_policy_version', $this->input('privacyPolicyVersion')),
+            'recaptchaToken' => $this->input('recaptchaToken', $this->input('recaptcha_token', $this->input('g-recaptcha-response'))),
         ]);
     }
 
@@ -44,6 +45,7 @@ class StoreSellerSubmissionRequest extends FormRequest
             'privacy_acknowledged' => ['required', 'accepted'],
             'marketing_consent' => ['sometimes', 'boolean'],
             'privacy_policy_version' => ['nullable', 'string', 'max:32'],
+            'recaptchaToken' => ['nullable', 'string', 'max:4096'],
         ];
     }
 

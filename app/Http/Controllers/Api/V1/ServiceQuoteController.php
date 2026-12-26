@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\StoreServiceQuoteRequest;
 use App\Http\Resources\V1\InquiryResource;
+use App\Mail\WebInquiryMail;
 use App\Models\BrokerageLead;
 use App\Models\Customer;
 use App\Services\NotificationDispatchService;
 use App\Services\PrivacyConsentService;
+use App\Services\RecaptchaService;
 use App\Services\SystemSettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ServiceQuoteController extends Controller
 {
@@ -19,8 +22,15 @@ class ServiceQuoteController extends Controller
         StoreServiceQuoteRequest $request,
         SystemSettingsService $settings,
         NotificationDispatchService $notifier,
-        PrivacyConsentService $consents
+        PrivacyConsentService $consents,
+        RecaptchaService $recaptcha
     ): JsonResponse {
+        if (! $recaptcha->verify($request->input('recaptchaToken'), $request->ip())) {
+            throw ValidationException::withMessages([
+                'recaptchaToken' => ['Please complete the reCAPTCHA verification.'],
+            ]);
+        }
+
         $data = $request->validated();
 
         $customer = Customer::query()
@@ -62,6 +72,26 @@ class ServiceQuoteController extends Controller
 
             return $lead;
         });
+
+        $verticalLabel = str_replace('_', ' ', (string) $data['vertical']);
+        WebInquiryMail::sendInquiry(
+            heading: "New Service Quote Request — {$verticalLabel}",
+            summaryLine: 'A visitor requested a quotation through the website.',
+            details: [
+                'Service' => $verticalLabel,
+                'Name' => (string) $data['customerName'],
+                'Phone' => (string) $data['phone'],
+                'Email' => $data['email'] ?? null,
+                'District' => $data['district'] ?? null,
+                'Site Location' => $data['location'] ?? null,
+                'Scope / Size' => $data['estimatedScope'] ?? null,
+                'Estimated Budget (LKR)' => isset($data['estimatedBudget']) ? 'Rs. ' . number_format((float) $data['estimatedBudget'], 2) : null,
+                'Notes' => $data['notes'] ?? null,
+                'Submitted At' => now()->timezone('Asia/Colombo')->format('d M Y, h:i A') . ' (IST)',
+            ],
+            replyToEmail: $data['email'] ?? null,
+            replyToName: $data['customerName'],
+        );
 
         if ($settings->getBool('notify_on_web_inquiry', true)) {
             $adminPhone = (string) $settings->get('company_hotline', '0777328472');
